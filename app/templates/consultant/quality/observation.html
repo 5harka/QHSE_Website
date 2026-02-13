@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quality Observation Record</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Feather Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center">
+        <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4">
+        <h1 class="text-2xl font-bold text-gray-800">Quality Management</h1>
+      </div>
+      <nav>
+        <ul class="flex space-x-6">
+          <li><a href="{{ url_for('consultant_home') }}" class="text-gray-600 hover:text-blue-600">Home</a></li>
+          <li><a href="{{ url_for('con_hse_home') }}" class="text-gray-600 hover:text-blue-600">HSE</a></li>
+          <li><a href="{{ url_for('consultant_quality_home') }}" class="text-blue-600 font-medium">Quality</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl">
+    <!-- Back & Title -->
+    <div class="flex items-center mb-8">
+      <a href="{{ url_for('consultant_quality_home') }}" class="mr-4 text-blue-600 hover:text-blue-800">
+        <i data-feather="arrow-left"></i>
+      </a>
+      <h1 class="text-3xl font-bold text-gray-800">Quality Observation Record</h1>
+    </div>
+
+    {% set form = form or {} %}
+    {% set act  = form.get('activity','') %}
+
+    <!-- ✅ Success banner -->
+    {% if request.query_params.get('success') == '1' %}
+    <div class="mb-6 rounded-lg border border-green-300 bg-green-50 text-green-800 px-4 py-3">
+      <div class="flex items-start">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 mt-0.5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414L8.414 15l-4.121-4.121a1 1 0 111.414-1.414L8.414 12.172l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+        </svg>
+        <div>
+          <p class="font-medium">Form submitted successfully.</p>
+          {% if request.query_params.get('ref') %}
+            <p class="text-sm text-green-700 mt-1">Reference ID: {{ request.query_params.get('ref') }}</p>
+          {% endif %}
+          <div class="mt-3 flex flex-wrap gap-3">
+            <a href="{{ url_for('consultant_quality_home') }}"
+               class="inline-flex items-center px-4 py-2 rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-100">
+              ← Back to Quality
+            </a>
+            <a href="{{ url_for('con_requests_index') }}"
+               class="inline-flex items-center px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700">
+              View My Requests
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ❗ Error banner (if POST re-renders with an error) -->
+    {% if error %}
+    <div class="mb-6 rounded-lg border border-red-300 bg-red-50 text-red-800 px-4 py-3">
+      <p class="font-medium">{{ error }}</p>
+    </div>
+    {% endif %}
+
+    <form method="post" action="/consultant/quality/qor" class="bg-white rounded-lg shadow-md p-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div>
+          <label for="location" class="block text-sm font-medium text-gray-700 mb-1">
+            Location <span class="text-red-500">*</span>
+          </label>
+          <input type="text" id="location" name="location" required
+                 value="{{ form.get('location','') }}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label for="project" class="block text-sm font-medium text-gray-700 mb-1">
+            Project <span class="text-red-500">*</span>
+          </label>
+          <input type="text" id="project" name="project" required
+                 value="{{ form.get('project','') }}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label for="consultant" class="block text-sm font-medium text-gray-700 mb-1">Consultant</label>
+          <input type="text" id="consultant" name="consultant"
+                 value="{{ form.get('consultant','') }}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label for="contractor" class="block text-sm font-medium text-gray-700 mb-1">
+            Contractor <span class="text-red-500">*</span>
+          </label>
+          <input type="text" id="contractor" name="contractor" required
+                 value="{{ form.get('contractor','') }}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label for="serial_number" class="block text-sm font-medium text-gray-700 mb-1">Serial Number</label>
+          <input type="text" id="serial_number" name="serial_number"
+                 value="{{ form.get('serial_number','') }}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label for="date" class="block text-sm font-medium text-gray-700 mb-1">
+            Date <span class="text-red-500">*</span>
+          </label>
+          <input type="date" id="date" name="date" required
+                 value="{{ form.get('date','') }}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700 mb-1">
+          Found during what activity? <span class="text-red-500">*</span>
+        </label>
+        <div class="space-y-2">
+          <div class="flex items-center">
+            <input id="construction" name="activity" type="radio" value="During construction" required
+                   {% if act == 'During construction' %}checked{% endif %}
+                   class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300">
+            <label for="construction" class="ml-2 block text-sm text-gray-700">During construction</label>
+          </div>
+          <div class="flex items-center">
+            <input id="inspection" name="activity" type="radio" value="During inspection"
+                   {% if act == 'During inspection' %}checked{% endif %}
+                   class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300">
+            <label for="inspection" class="ml-2 block text-sm text-gray-700">During inspection</label>
+          </div>
+          <div class="flex items-center">
+            <input id="other_activity" name="activity" type="radio" value="Other"
+                   {% if act == 'Other' %}checked{% endif %}
+                   class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300">
+            <label for="other_activity" class="ml-2 block text-sm text-gray-700">Other (Specify)</label>
+          </div>
+          <div id="other_activity_specify_wrap" class="ml-6 mt-2 {% if act != 'Other' %}hidden{% endif %}">
+            <input type="text" id="other_activity_specify" name="other_activity_specify"
+                   value="{{ form.get('other_activity_specify','') }}"
+                   class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                   placeholder="Please specify">
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-6">
+        <label for="deficiencies" class="block text-sm font-medium text-gray-700 mb-1">
+          Description of Deficiencies <span class="text-red-500">*</span>
+        </label>
+        <textarea id="deficiencies" name="deficiencies" rows="5" required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">{{ form.get('deficiencies','') }}</textarea>
+      </div>
+
+      <div class="mb-6">
+        <label for="reference_clauses" class="block text-sm font-medium text-gray-700 mb-1">
+          Site Observation Record Reference Clauses
+        </label>
+        <textarea id="reference_clauses" name="reference_clauses" rows="3"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">{{ form.get('reference_clauses','') }}</textarea>
+      </div>
+
+      <div class="mb-6">
+        <label for="corrective_action" class="block text-sm font-medium text-gray-700 mb-1">Required Corrective Action</label>
+        <textarea id="corrective_action" name="corrective_action" rows="3"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">{{ form.get('corrective_action','') }}</textarea>
+      </div>
+
+      <div class="mb-8">
+        <label for="preventive_action" class="block text-sm font-medium text-gray-700 mb-1">Proposed Action to Prevent Recurrence</label>
+        <textarea id="preventive_action" name="preventive_action" rows="3"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">{{ form.get('preventive_action','') }}</textarea>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="submit"
+                class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center">
+          <i data-feather="save" class="w-4 h-4 mr-2"></i> Submit Form
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="bg-gray-800 text-white py-8">
+    <div class="container mx-auto px-4">
+      <div class="flex flex-col md:flex-row justify-between items-center">
+        <div class="mb-4 md:mb-0">
+          <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-10 mb-2">
+          <p class="text-gray-300">Comprehensive Safety & Quality Solutions</p>
+        </div>
+        <div class="flex space-x-6">
+          <a href="#" class="text-gray-300 hover:text-white">Privacy Policy</a>
+          <a href="#" class="text-gray-300 hover:text-white">Terms of Service</a>
+          <a href="#" class="text-gray-300 hover:text-white">Contact</a>
+        </div>
+      </div>
+      <div class="border-t border-gray-700 mt-6 pt-6 text-center text-gray-400 text-sm">
+        &copy; 2025 HSE & Quality Management System. All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Initialize Feather icons
+    feather.replace();
+
+    // Toggle "Other (Specify)"
+    document.addEventListener('DOMContentLoaded', function () {
+      const radios = document.querySelectorAll('input[name="activity"]');
+      const specifyWrap = document.getElementById('other_activity_specify_wrap');
+      function updateOtherVisibility() {
+        const selected = Array.from(radios).find(r => r.checked);
+        if (selected && selected.value === 'Other') {
+          specifyWrap.classList.remove('hidden');
+        } else {
+          specifyWrap.classList.add('hidden');
+        }
+      }
+      radios.forEach(r => r.addEventListener('change', updateOtherVisibility));
+      updateOtherVisibility();
+    });
+  </script>
+</body>
+</html>

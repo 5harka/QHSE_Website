@@ -1,0 +1,168 @@
+{% include "partials/_header_consultant.html" %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consultant • HSE & Quality Management</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- AOS -->
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+  <!-- Feather Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+  <style>
+    .option-card { transition: all .3s ease; }
+    .option-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,.1), 0 10px 10px -5px rgba(0,0,0,.04);
+    }
+    .badge {
+      display:inline-flex;align-items:center;padding:0.25rem 0.5rem;
+      font-size:0.75rem;font-weight:500;border-radius:0.375rem;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+<!--  &lt;!&ndash; Header &ndash;&gt;-->
+<!--  <header class="bg-white shadow-sm">-->
+<!--    <div class="container mx-auto px-4 py-4 flex justify-between items-center">-->
+<!--      <div class="flex items-center">-->
+<!--        <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4" />-->
+<!--        <h1 class="text-2xl font-bold text-gray-800">Consultant Portal</h1>-->
+<!--      </div>-->
+<!--      <nav>-->
+<!--        <ul class="flex space-x-6">-->
+<!--          <li><a href="{{ url_for('consultant_home') }}" class="text-blue-600 font-medium">Home</a></li>-->
+<!--          <li><a href="{{ url_for('con_hse_home') if 'con_hse_home' in request.app.url_path_for.__self__.routes_map else '/consultant/hse' }}" class="text-gray-600 hover:text-blue-600">HSE</a></li>-->
+<!--          <li><a href="{{ url_for('consultant_quality_home') if 'consultant_quality_home' in request.app.url_path_for.__self__.routes_map else '/consultant/quality' }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>-->
+<!--          <li><a href="{{ url_for('con_requests_index') if 'con_requests_index' in request.app.url_path_for.__self__.routes_map else '/consultant/requests' }}" class="text-gray-600 hover:text-blue-600">My Requests</a></li>-->
+<!--          <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>-->
+<!--        </ul>-->
+<!--      </nav>-->
+<!--    </div>-->
+<!--  </header>-->
+
+  <!-- Main -->
+  <main class="flex-grow container mx-auto px-4 py-12">
+    <!-- Hero -->
+    <header class="text-center mb-12" data-aos="fade-up">
+      <h1 class="text-4xl font-bold text-gray-800 mb-3">HSE & Quality Management System</h1>
+      <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+        Review, approve, and oversee safety and quality records submitted by contractors.
+      </p>
+    </header>
+
+    <!-- Quick Options (like contractor_home) -->
+    <section class="max-w-5xl mx-auto mb-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <!-- HSE -->
+      <a href="{{ url_for('con_hse_home') if 'con_hse_home' in request.app.url_path_for.__self__.routes_map else '/consultant/hse' }}"
+         class="option-card bg-white rounded-xl shadow-md p-8 flex flex-col items-center text-center hover:bg-blue-50 border-2 border-blue-100"
+         data-aos="fade-up" data-aos-delay="50">
+        <div class="bg-blue-100 p-4 rounded-full mb-6">
+          <i data-feather="shield" class="w-12 h-12 text-blue-600"></i>
+        </div>
+        <h2 class="text-2xl font-semibold text-gray-800 mb-2">HSE</h2>
+        <p class="text-gray-600">Review safety inspections & actions</p>
+      </a>
+
+      <!-- Quality -->
+      <a href="{{ url_for('consultant_quality_home') if 'consultant_quality_home' in request.app.url_path_for.__self__.routes_map else '/consultant/quality' }}"
+         class="option-card bg-white rounded-xl shadow-md p-8 flex flex-col items-center text-center hover:bg-green-50 border-2 border-green-100"
+         data-aos="fade-up" data-aos-delay="100">
+        <div class="bg-green-100 p-4 rounded-full mb-6">
+          <i data-feather="check-circle" class="w-12 h-12 text-green-600"></i>
+        </div>
+        <h2 class="text-2xl font-semibold text-gray-800 mb-2">Quality</h2>
+        <p class="text-gray-600">Assess WIRs & quality submissions</p>
+      </a>
+
+      <!-- My Requests -->
+      <a href="{{ url_for('con_requests_index') if 'con_requests_index' in request.app.url_path_for.__self__.routes_map else '/consultant/requests' }}"
+         class="option-card bg-white rounded-xl shadow-md p-8 flex flex-col items-center text-center hover:bg-yellow-50 border-2 border-yellow-100"
+         data-aos="fade-up" data-aos-delay="150">
+        <div class="bg-yellow-100 p-4 rounded-full mb-6">
+          <i data-feather="list" class="w-12 h-12 text-yellow-600"></i>
+        </div>
+        <h2 class="text-2xl font-semibold text-gray-800 mb-2">My Requests</h2>
+        <p class="text-gray-600">Track your submitted/assigned requests</p>
+      </a>
+    </section>
+
+    <!-- Small table: Latest Pending Contractor WIRs -->
+    <section class="max-w-6xl mx-auto" data-aos="fade-up">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-2xl font-semibold text-gray-800">Latest Pending WIRs</h2>
+        <a href="{{ url_for('con_requests_index') if 'con_requests_index' in request.app.url_path_for.__self__.routes_map else '/consultant/requests' }}"
+           class="text-blue-600 hover:text-blue-800 text-sm inline-flex items-center">
+          View all <i data-feather="arrow-right" class="w-4 h-4 ml-1"></i>
+        </a>
+      </div>
+
+      {% set rows = (wirs or []) if wirs is defined else [] %}
+      {% if rows|length == 0 %}
+        <div class="bg-white rounded shadow p-6 text-center text-gray-600">
+          No pending WIRs yet.
+        </div>
+      {% else %}
+        <div class="bg-white rounded shadow overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">MIR No</th>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Project</th>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Contractor</th>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Date</th>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Status</th>
+                <th class="px-4 py-2 text-right font-medium text-gray-700">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100" id="wirsBody">
+              {% for x in rows[:5] %}
+                {% set status = x.status or 'Under Review' %}
+                {% set badge_class = (
+                    'bg-yellow-100 text-yellow-800' if status == 'Under Review' else
+                    'bg-green-100 text-green-800'  if status == 'Approved' else
+                    'bg-red-100 text-red-800'      if status == 'Rejected' else
+                    'bg-gray-100 text-gray-700'
+                ) %}
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-2 font-medium text-gray-900">{{ x.mir_ser_no }}</td>
+                  <td class="px-4 py-2 text-gray-700">{{ x.project_name or '—' }}</td>
+                  <td class="px-4 py-2 text-gray-700">{{ x.contractor_name or '—' }}</td>
+                  <td class="px-4 py-2 text-gray-700">
+                    {{ x.date_submitted.strftime('%Y-%m-%d') if x.date_submitted else '—' }}
+                  </td>
+                  <td class="px-4 py-2">
+                    <span class="badge {{ badge_class }}">{{ status }}</span>
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    <a href="{{ url_for('consultant_wir_detail', wir_id=x.wir_id) if 'consultant_wir_detail' in request.app.url_path_for.__self__.routes_map else '#' }}"
+                       class="inline-flex items-center px-3 py-1.5 rounded border hover:bg-gray-50">
+                      <i data-feather="eye" class="w-4 h-4 mr-1"></i> View
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+  </main>
+
+  <footer class="bg-gray-800 text-white py-8 text-center">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE & Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>
+    AOS.init(); feather.replace();
+  </script>
+</body>
+</html>

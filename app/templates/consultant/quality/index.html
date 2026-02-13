@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consultant • Quality</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+  <style>
+    .option-card{transition:.3s}
+    .option-card:hover{transform:translateY(-5px);box-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 10px 10px -5px rgba(0,0,0,.04)}
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center">
+        <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4" />
+        <h1 class="text-2xl font-bold text-gray-800">Consultant Portal</h1>
+      </div>
+      <nav>
+        <ul class="flex space-x-6">
+          <li><a href="{{ url_for('consultant_home') }}" class="text-gray-600 hover:text-blue-600">Home</a></li>
+          <li><a href="{{ url_for('con_hse_home') }}" class="text-gray-600 hover:text-blue-600">HSE</a></li>
+          <li><a href="{{ url_for('consultant_quality_home') }}" class="text-blue-600 font-medium">Quality</a></li>
+          <li><a href="{{ url_for('con_requests_index') }}" class="text-gray-600 hover:text-blue-600">My Requests</a></li>
+          <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-grow container mx-auto px-4 py-12">
+    <!-- Hero -->
+    <header class="text-center mb-10" data-aos="fade-up">
+      <h1 class="text-4xl font-bold text-gray-800 mb-3">Quality Reviews</h1>
+      <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+        Assess contractor-submitted WIRs and review Quality Observation Records.
+      </p>
+    </header>
+
+    <!-- Cards (the “buttons” replaced by these cards) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+      <!-- QOR -->
+      <a href="{{ url_for('con_qor_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-green-50 border-2 border-green-100"
+         data-aos="fade-up" data-aos-delay="50">
+        <div class="flex items-center mb-3">
+          <div class="bg-green-100 p-3 rounded-full mr-4">
+            <i data-feather="file-text" class="w-6 h-6 text-green-600"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Quality Observation Record</h2>
+        </div>
+        <p class="text-gray-600">Browse and review Quality Observations submitted by contractors.</p>
+      </a>
+
+      <!-- WIRs -->
+      <a href="{{ url_for('con_wirs_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-blue-50 border-2 border-blue-100"
+         data-aos="fade-up" data-aos-delay="100">
+        <div class="flex items-center mb-3">
+          <div class="bg-blue-100 p-3 rounded-full mr-4">
+            <i data-feather="check-square" class="w-6 h-6 text-blue-600"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Requested WIRs</h2>
+        </div>
+        <p class="text-gray-600">View contractor-submitted Work Inspection Requests awaiting review.</p>
+      </a>
+    </div>
+  </main>
+
+  <footer class="bg-gray-800 text-white py-8 text-center">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSC & Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>AOS.init(); feather.replace();</script>
+</body>
+</html>

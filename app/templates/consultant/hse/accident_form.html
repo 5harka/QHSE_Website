@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Accident Reporting Form</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <style>
+    .sig-canvas {
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      border-radius: .5rem;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+<header class="bg-white shadow-sm">
+  <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+    <div class="flex items-center">
+      <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4" />
+      <h1 class="text-2xl font-bold text-gray-800">Consultant Portal</h1>
+    </div>
+    <nav>
+      <ul class="flex space-x-6">
+        <li><a href="{{ url_for('consultant_home') }}" class="text-gray-600 hover:text-blue-600">Home</a></li>
+        <li><a href="{{ url_for('con_hse_home') }}" class="text-blue-600 font-medium">HSE</a></li>
+        <li><a href="{{ url_for('consultant_quality_home') }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>
+        <li><a href="{{ url_for('con_requests_index') if 'con_requests_index' in request.app.url_path_for.__self__.routes_map else '/consultant/requests' }}" class="text-gray-600 hover:text-blue-600">My Requests</a></li>
+        <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<form method="post"
+      action="{% if role == 'consultant' %}
+                 {% if item %}{{ url_for('con_accident_update', acc_id=item.id) }}{% else %}{{ url_for('con_accident_create') }}{% endif %}
+               {% else %}
+                 {% if item %}{{ url_for('ctr_accident_update', acc_id=item.id) }}{% else %}{{ url_for('ctr_accident_create') }}{% endif %}
+               {% endif %}"
+      class="flex-grow">
+
+    <!-- Header / Meta -->
+    <div class="mb-4">
+      <h1 class="text-3xl font-bold text-gray-800 mb-1">
+        Accident Reporting Form
+      </h1>
+      <p class="text-gray-600 text-sm">00_BS01_FM_010.01_02</p>
+      {% if item and item.is_closed %}
+        <p class="mt-2 text-sm text-gray-700 bg-gray-100 inline-block px-3 py-1 rounded">
+          <i data-feather="lock" class="w-4 h-4 inline-block mr-1"></i>
+          Closed on {{ item.closed_at.strftime('%Y-%m-%d') if item.closed_at else '' }} — days are frozen.
+        </p>
+      {% endif %}
+    </div>
+
+    <!-- 1. Site & Parties -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        1. Site &amp; Parties
+        <span class="text-gray-500 text-xs">/ بيانات الموقع والأطراف</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Report Ref</label>
+          <input name="report_ref"
+                 value="{{ item.report_ref if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Project Name / اسم المشروع
+          </label>
+          <input name="project_name"
+                 value="{{ item.project_name if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Project No. / رقم المشروع
+          </label>
+          <input name="project_no"
+                 value="{{ item.project_no if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Contractor / المقاول
+          </label>
+          <input name="contractor"
+                 value="{{ item.contractor if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Department -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div class="md:col-span-3">
+          <label class="block text-sm text-gray-700 mb-1">
+            Department <span class="text-gray-500 text-xs">/ الإدارة المختصة</span>
+          </label>
+
+          <div class="flex flex-wrap gap-4 items-center">
+            <select name="department"
+                    id="department-select"
+                    class="border rounded-lg px-3 py-2 text-sm">
+              <option value="">-- Select --</option>
+              <option value="OM" {% if item and item.department == 'OM' %}selected{% endif %}>
+                O&amp;M / إدارة التشغيل والصيانة
+              </option>
+              <option value="PROJECTS" {% if item and item.department == 'PROJECTS' %}selected{% endif %}>
+                Projects / إدارة المشاريع
+              </option>
+              <option value="OTHER" {% if item and item.department == 'OTHER' %}selected{% endif %}>
+                Other / أخرى حدد
+              </option>
+            </select>
+
+            <div id="department-other-wrapper"
+                 class="flex-1 min-w-[200px] {% if item and item.department == 'OTHER' %}{% else %}hidden{% endif %}">
+              <input type="text"
+                     name="department_other"
+                     value="{{ item.department_other if item and item.department_other else '' }}"
+                     placeholder="Specify other department..."
+                     class="border rounded-lg px-3 py-2 text-sm w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Incident Date, Time & Location -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        2. Incident Date, Time &amp; Location
+        <span class="text-gray-500 text-xs">/ تاريخ ووقت ومكان الحادث</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Date of Incident / تاريخ الحادث
+          </label>
+          <input type="date"
+                 name="date_of_incident"
+                 value="{{ item.date_of_incident if item and item.date_of_incident else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Day / اليوم
+          </label>
+          <input name="incident_day"
+                 value="{{ item.incident_day if item and item.incident_day else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Start Time / وقت البداية
+          </label>
+          <input type="time"
+                 name="start_time"
+                 value="{{ item.start_time if item and item.start_time else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            End Time / وقت النهاية
+          </label>
+          <input type="time"
+                 name="end_time"
+                 value="{{ item.end_time if item and item.end_time else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Street / الشارع
+          </label>
+          <input name="street"
+                 value="{{ item.street if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            District / الحي
+          </label>
+          <input name="district"
+                 value="{{ item.district if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            City / المدينة
+          </label>
+          <input name="city"
+                 value="{{ item.city if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div class="md:col-span-3">
+          <label class="block text-sm text-gray-600 mb-1">
+            Location / الموقع (e.g. plant, facility, etc.)
+          </label>
+          <input name="location"
+                 value="{{ item.location if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Incident Type -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        3. Incident Type
+        <span class="text-gray-500 text-xs">/ نوع الحادث</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">
+            Type / النوع
+          </label>
+          <select name="incident_type"
+                  id="incident-type-select"
+                  class="w-full border rounded-lg px-3 py-2 text-sm">
+            <option value="">-- Select --</option>
+            <option value="BREAKDOWN" {% if item and item.incident_type == 'BREAKDOWN' %}selected{% endif %}>
+              Breakdown / تعطل / توقف
+            </option>
+            <option value="THEFT" {% if item and item.incident_type == 'THEFT' %}selected{% endif %}>
+              Theft / سرقة
+            </option>
+            <option value="FIRE" {% if item and item.incident_type == 'FIRE' %}selected{% endif %}>
+              Fire / حريق
+            </option>
+            <option value="ALARM" {% if item and item.incident_type == 'ALARM' %}selected{% endif %}>
+              Alarm / إنذار
+            </option>
+            <option value="COLLAPSE" {% if item and item.incident_type == 'COLLAPSE' %}selected{% endif %}>
+              Collapse / انهيار حفرية
+            </option>
+            <option value="SUFFOCATION" {% if item and item.incident_type == 'SUFFOCATION' %}selected{% endif %}>
+              Suffocation / اختناق
+            </option>
+            <option value="TRAFFIC" {% if item and item.incident_type == 'TRAFFIC' %}selected{% endif %}>
+              Traffic / سير/مروري
+            </option>
+            <option value="LEAKAGE" {% if item and item.incident_type == 'LEAKAGE' %}selected{% endif %}>
+              Leakage / تسرب كلور
+            </option>
+            <option value="DEATH" {% if item and item.incident_type == 'DEATH' %}selected{% endif %}>
+              Death / وفاة
+            </option>
+            <option value="INJURY" {% if item and item.incident_type == 'INJURY' %}selected{% endif %}>
+              Injury / إصابة عمل
+            </option>
+            <option value="OTHER" {% if item and item.incident_type == 'OTHER' %}selected{% endif %}>
+              Other / أخرى ، حدد
+            </option>
+          </select>
+        </div>
+
+        <div id="incident-type-other-wrapper"
+             class="md:col-span-1 {% if item and item.incident_type == 'OTHER' %}{% else %}hidden{% endif %}">
+          <label class="block text-sm text-gray-600 mb-1">
+            Other, specify / أخرى ، حدد
+          </label>
+          <input name="incident_type_other"
+                 value="{{ item.incident_type_other if item and item.incident_type_other else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Description, Reasons & Impact -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        4. Description, Reasons &amp; Impact
+        <span class="text-gray-500 text-xs">/ الوصف، الأسباب، التأثير</span>
+      </h2>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Description of Incident / وصف الحادث
+          </label>
+          <textarea name="accident_description"
+                    rows="4"
+                    class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.accident_description if item else '' }}</textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Reason / الأسباب
+          </label>
+          <textarea name="immediate_cause"
+                    rows="3"
+                    class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.immediate_cause if item else '' }}</textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Impact (Work, Property &amp; Environment) / التأثير على العمل، الممتلكات والبيئة
+          </label>
+          <textarea name="impact"
+                    rows="3"
+                    class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.impact if item else '' }}</textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Human Losses -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        5. Human Losses
+        <span class="text-gray-500 text-xs">/ الأضرار البشرية</span>
+      </h2>
+
+      <p class="text-xs text-gray-500 mb-3">
+        Severity (Death, Injury) / شدة الإصابة (وفاة، إصابة)
+      </p>
+
+      <!-- Row 1 -->
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Severity</label>
+          <input name="severity"
+                 value="{{ item.severity if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Job Title</label>
+          <input name="job_title"
+                 value="{{ item.job_title if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Nationality</label>
+          <input name="nationality"
+                 value="{{ item.nationality if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">ID Number</label>
+          <input name="id_number"
+                 value="{{ item.id_number if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Name</label>
+          <input name="human_loss_name"
+                 value="{{ item.human_loss_name if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Severity</label>
+          <input name="severity_2"
+                 value="{{ item.severity_2 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Job Title</label>
+          <input name="job_title_2"
+                 value="{{ item.job_title_2 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Nationality</label>
+          <input name="nationality_2"
+                 value="{{ item.nationality_2 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">ID Number</label>
+          <input name="id_number_2"
+                 value="{{ item.id_number_2 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Name</label>
+          <input name="human_loss_name_2"
+                 value="{{ item.human_loss_name_2 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Row 3 -->
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Severity</label>
+          <input name="severity_3"
+                 value="{{ item.severity_3 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Job Title</label>
+          <input name="job_title_3"
+                 value="{{ item.job_title_3 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Nationality</label>
+          <input name="nationality_3"
+                 value="{{ item.nationality_3 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">ID Number</label>
+          <input name="id_number_3"
+                 value="{{ item.id_number_3 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Name</label>
+          <input name="human_loss_name_3"
+                 value="{{ item.human_loss_name_3 if item else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Financial Losses & Control Measures -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        6. Financial Losses &amp; Control Measures
+        <span class="text-gray-500 text-xs">/ الأضرار المادية وإجراءات السيطرة</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Financial Losses / الأضرار المادية
+          </label>
+          <textarea name="financial_losses"
+                    rows="3"
+                    class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.financial_losses if item else '' }}</textarea>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Control Measures / إجراءات السيطرة على الموقف
+          </label>
+          <textarea name="control_measures"
+                    rows="3"
+                    class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.control_measures if item else '' }}</textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Involved Entities -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        7. Involved Entities
+        <span class="text-gray-500 text-xs">/ الجهات المشاركة</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+        <div class="space-y-2 text-sm">
+          <label class="inline-flex items-center gap-2">
+            <input type="checkbox"
+                   name="involved_civil_defense"
+                   value="1"
+                   {% if item and item.involved_civil_defense %}checked{% endif %}>
+            <span>Civil Defense / الدفاع المدني</span>
+          </label>
+          <label class="inline-flex items-center gap-2">
+            <input type="checkbox"
+                   name="involved_red_crescent"
+                   value="1"
+                   {% if item and item.involved_red_crescent %}checked{% endif %}>
+            <span>Red Crescent / الهلال الأحمر</span>
+          </label>
+          <label class="inline-flex items-center gap-2">
+            <input type="checkbox"
+                   name="involved_police"
+                   value="1"
+                   {% if item and item.involved_police %}checked{% endif %}>
+            <span>Police / الشرطة</span>
+          </label>
+          <label class="inline-flex items-center gap-2">
+            <input type="checkbox"
+                   name="involved_traffic"
+                   value="1"
+                   {% if item and item.involved_traffic %}checked{% endif %}>
+            <span>Traffic / المرور</span>
+          </label>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">
+            Other, specify / أخرى حدد
+          </label>
+          <input name="involved_other"
+                 value="{{ item.involved_other if item and item.involved_other else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Report Type -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        8. Report Type
+        <span class="text-gray-500 text-xs">/ نوع البلاغ</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <label class="inline-flex items-center gap-2">
+          <input type="radio"
+                 name="report_type"
+                 value="FINAL"
+                 {% if item and item.report_type == 'FINAL' %}checked{% endif %}>
+          <span>Final / نهائي</span>
+        </label>
+        <label class="inline-flex items-center gap-2">
+          <input type="radio"
+                 name="report_type"
+                 value="INITIAL"
+                 {% if item and item.report_type == 'INITIAL' %}checked{% endif %}>
+          <span>Initial / أولي</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 9. Reporter (Contractor) -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        9. Reporter (Contractor)
+        <span class="text-gray-500 text-xs">/ المبلغ (المقاول)</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Name / الاسم
+          </label>
+          <input name="reported_by_name"
+                 value="{{ item.reported_by_name if item else (user.name if user else '') }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Date / التاريخ
+          </label>
+          <input type="date"
+                 name="reported_by_date"
+                 value="{{ item.reported_by_date if item and item.reported_by_date else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">
+            Signature / التوقيع
+          </label>
+          <canvas id="sigRep" class="sig-canvas w-full h-28"></canvas>
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button"
+                    data-target="sigRep"
+                    class="js-sig-clear px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">
+              Clear
+            </button>
+            <span class="text-xs text-gray-500">Sign inside the box.</span>
+          </div>
+          <input type="hidden"
+                 name="reported_by_signature_data"
+                 id="sigRepData"
+                 value="{{ item.reported_by_signature_data if item else '' }}">
+        </div>
+      </div>
+    </section>
+
+    {% if show_consultant_approval %}
+    <!-- 10. Consultant / HSSE Approval (Consultant only) -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        10. Consultant / HSSE Approval
+        <span class="text-gray-500 text-xs">/ اعتماد الاستشاري / السلامة</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Status / الحالة</label>
+          <div class="grid grid-cols-1 gap-2 text-sm">
+            <label class="inline-flex items-center gap-2">
+              <input type="radio"
+                     name="approval_status"
+                     value="APPROVED"
+                     {% if item and item.approval_status=='APPROVED' %}checked{% endif %}>
+              Approved
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="radio"
+                     name="approval_status"
+                     value="APPROVED_WITH_COMMENTS"
+                     {% if item and item.approval_status=='APPROVED_WITH_COMMENTS' %}checked{% endif %}>
+              Approved with comments
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="radio"
+                     name="approval_status"
+                     value="REJECTED"
+                     {% if item and item.approval_status=='REJECTED' %}checked{% endif %}>
+              Rejected
+            </label>
+          </div>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">
+            Comments / الملاحظات
+          </label>
+          <textarea name="approval_comments"
+                    rows="3"
+                    class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.approval_comments if item else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Name / الاسم
+          </label>
+          <input name="approval_name"
+                 value="{{ item.approval_name if item else (user.name if user else '') }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Date / التاريخ
+          </label>
+          <input type="date"
+                 name="approval_date"
+                 value="{{ item.approval_date if item and item.approval_date else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">
+            Signature / التوقيع
+          </label>
+          <canvas id="sigApp" class="sig-canvas w-full h-28"></canvas>
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button"
+                    data-target="sigApp"
+                    class="js-sig-clear px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">
+              Clear
+            </button>
+            <span class="text-xs text-gray-500">Sign inside the box.</span>
+          </div>
+          <input type="hidden"
+                 name="approval_signature_data"
+                 id="sigAppData"
+                 value="{{ item.approval_signature_data if item else '' }}">
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Access -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        Access
+        <span class="text-gray-500 text-xs">/ صلاحية العرض</span>
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">
+            Visibility / خيار العرض
+          </label>
+          <div class="grid grid-cols-1 gap-2 text-sm">
+            <label class="inline-flex items-center gap-2">
+              <input type="radio"
+                     name="access"
+                     value="PUBLIC"
+                     {% if not item or (item and (item.access or 'PUBLIC')=='PUBLIC') %}checked{% endif %}>
+              Public
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="radio"
+                     name="access"
+                     value="PRIVATE"
+                     {% if item and item.access=='PRIVATE' %}checked{% endif %}>
+              Private
+            </label>
+          </div>
+        </div>
+        <div class="md:col-span-2 text-sm text-gray-500">
+          Contractors will always be public. Consultants can mark reports as Private to keep them visible only to themselves.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="flex justify-end gap-3 container mx-auto px-4 pb-10">
+    <a href="{{ url_for('con_accident_index') }}"
+       class="px-4 py-2 rounded-lg border bg-white text-sm">
+      Back
+    </a>
+    <button type="submit"
+            class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm">
+      Save
+    </button>
+  </div>
+</form>
+
+<footer class="bg-gray-800 text-white py-8 text-center mt-auto">
+  <p class="text-gray-400 text-sm">
+    &copy; 2025 HSE &amp; Quality Management System. All rights reserved.
+  </p>
+</footer>
+
+<script>
+  feather.replace();
+
+  // Generic signature pad helper
+  function makeSigPad(idCanvas, idHidden) {
+    const canvas = document.getElementById(idCanvas);
+    const hidden = document.getElementById(idHidden);
+    if (!canvas || !hidden) return;
+
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let last = null;
+
+    function resize() {
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#111827';
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function pos(e) {
+      const r = canvas.getBoundingClientRect();
+      if (e.touches && e.touches[0]) {
+        return { x: e.touches[0].clientX - r.left, y: e.touches[0].clientY - r.top };
+      }
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function start(e) {
+      drawing = true;
+      last = pos(e);
+      e.preventDefault();
+    }
+    function move(e) {
+      if (!drawing) return;
+      const p = pos(e);
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      last = p;
+      hidden.value = canvas.toDataURL('image/png');
+      e.preventDefault();
+    }
+    function end(e) {
+      drawing = false;
+      e.preventDefault();
+    }
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    canvas.addEventListener('mouseup', end);
+    canvas.addEventListener('mouseleave', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    canvas.addEventListener('touchend', end, { passive: false });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    // Signature pads
+    makeSigPad("sigRep", "sigRepData");
+    makeSigPad("sigApp", "sigAppData");
+
+    // Clear buttons
+    document.querySelectorAll(".js-sig-clear").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const id = btn.getAttribute("data-target");
+        const canvas = document.getElementById(id);
+        const hidden = document.getElementById(id + "Data");
+        if (canvas && hidden) {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          hidden.value = "";
+        }
+      });
+    });
+
+    // Incident type: show "Other" text only when OTHER is selected
+    const incSelect = document.getElementById("incident-type-select");
+    const incOtherWrapper = document.getElementById("incident-type-other-wrapper");
+
+    function syncIncidentOther() {
+      if (!incSelect || !incOtherWrapper) return;
+      if (incSelect.value === "OTHER") {
+        incOtherWrapper.classList.remove("hidden");
+      } else {
+        incOtherWrapper.classList.add("hidden");
+      }
+    }
+    syncIncidentOther();
+    if (incSelect) {
+      incSelect.addEventListener("change", syncIncidentOther);
+    }
+
+    // Department: show "Other" only when OTHER selected
+    const deptSelect = document.getElementById("department-select");
+    const deptOtherWrapper = document.getElementById("department-other-wrapper");
+
+    function syncDepartmentOther() {
+      if (!deptSelect || !deptOtherWrapper) return;
+      if (deptSelect.value === "OTHER") {
+        deptOtherWrapper.classList.remove("hidden");
+      } else {
+        deptOtherWrapper.classList.add("hidden");
+      }
+    }
+    syncDepartmentOther();
+    if (deptSelect) {
+      deptSelect.addEventListener("change", syncDepartmentOther);
+    }
+  });
+</script>
+</body>
+</html>

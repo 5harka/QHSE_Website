@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consultant • HSE</title>
+
+  <!-- Tailwind / AOS / Feather -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+  <style>
+    .option-card{transition:.3s}
+    .option-card:hover{transform:translateY(-5px);box-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 10px 10px -5px rgba(0,0,0,.04)}
+    .kpi-card{box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center">
+        <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4" />
+        <h1 class="text-2xl font-bold text-gray-800">Consultant Portal</h1>
+      </div>
+      <nav>
+        <ul class="flex space-x-6">
+          <li><a href="{{ url_for('consultant_home') }}" class="text-gray-600 hover:text-blue-600">Home</a></li>
+          <li><a href="{{ url_for('con_hse_home') }}" class="text-blue-600 font-medium">HSE</a></li>
+          <li><a href="{{ url_for('consultant_quality_home') }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>
+          <li><a href="{{ url_for('con_requests_index') }}" class="text-gray-600 hover:text-blue-600">My Requests</a></li>
+          <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-grow container mx-auto px-4 py-12">
+    <!-- Hero -->
+    <header class="text-center mb-10" data-aos="fade-up">
+      <h1 class="text-4xl font-bold text-gray-800 mb-3">HSE Reviews</h1>
+      <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+        Review contractor safety submissions: monthly reports and periodic HSSE performance evaluations.
+      </p>
+    </header>
+
+    <!-- Search -->
+    <div class="max-w-3xl mx-auto mb-8" data-aos="fade-up">
+      <label for="hseSearch" class="sr-only">Search HSE options</label>
+      <div class="relative">
+        <input
+          id="hseSearch"
+          type="text"
+          placeholder="Search checklists, evaluations, reports…"
+          class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 pl-11 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+        />
+        <i data-feather="search" class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <button id="hseSearchClear"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 text-xs px-2 py-1 rounded hover:bg-gray-100">
+          Clear
+        </button>
+      </div>
+      <p id="hseSearchEmpty" class="hidden mt-3 text-center text-sm text-gray-500">
+        No matches. Try another term.
+      </p>
+    </div>
+
+    <!-- Unified HSE cards grid -->
+    <section id="hseCards"
+             class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto"
+             style="grid-auto-flow: row dense;"
+             data-aos="fade-up">
+      <!-- Monthly HSE Reports -->
+      <a href="{{ url_for('con_hse_reports_excel_index') if 'con_hse_reports_excel_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/reports/excel' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-orange-50 border-2 border-orange-100"
+         data-keywords="monthly report kpi excel">
+        <div class="flex items-center mb-3">
+          <div class="bg-orange-100 p-3 rounded-full mr-4">
+            <i data-feather="calendar" class="w-6 h-6 text-orange-600"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Monthly HSE Reports</h2>
+        </div>
+        <p class="text-gray-600">Submit and review monthly HSE summaries, KPIs, and site observations.</p>
+      </a>
+
+      <!-- Periodic Evaluation of Contractor HSSE Performance -->
+      <a href="{{ url_for('con_hsse_eval_index') if 'con_hsse_eval_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/hsse-evaluation' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-teal-50 border-2 border-teal-100"
+         data-keywords="periodic evaluation hsse performance">
+        <div class="flex items-center mb-3">
+          <div class="bg-teal-100 p-3 rounded-full mr-4">
+            <i data-feather="clipboard-check" class="w-6 h-6 text-teal-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Periodic Evaluation of Contractor HSSE Performance</h2>
+        </div>
+        <p class="text-gray-600">Record periodic HSSE performance ratings, corrective actions, and follow-ups.</p>
+      </a>
+      <!-- HSE Observation Record-->
+      <a href="{{ url_for('con_hse_observation_index') }}"
+   class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-cyan-50 border-2 border-cyan-100"
+   data-keywords="observation hse nonconformity ncr root cause corrective preventive closeout">
+  <div class="flex items-center mb-3">
+    <div class="bg-cyan-100 p-3 rounded-full mr-4">
+      <i data-feather="alert-circle" class="w-6 h-6 text-cyan-700"></i>
+    </div>
+    <h2 class="text-xl font-semibold text-gray-800">HSE Observation Record</h2>
+  </div>
+  <p class="text-gray-600">Log observations, prescribe actions, approve, and close out with evidence.</p>
+</a>
+
+<!-- Accident Reporting (opens the LIST page) -->
+<a href="{{ url_for('con_accident_index') }}"
+   class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-emerald-50 border-2 border-emerald-100"
+   data-keywords="accident incident report near miss injury property damage lost time medical first aid">
+  <div class="flex items-center mb-3">
+    <div class="bg-emerald-100 p-3 rounded-full mr-4">
+      <i data-feather="activity" class="w-6 h-6 text-emerald-700"></i>
+    </div>
+    <h2 class="text-xl font-semibold text-gray-800">Accident Reporting</h2>
+  </div>
+  <p class="text-gray-600">
+    View, create, export, and manage accident/incident records (Public/Private, Open/Closed).
+  </p>
+</a>
+
+      <!-- Building Safety Checklist -->
+      <a href="{{ url_for('con_bsc_index') if 'con_bsc_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/building-safety' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-indigo-50 border-2 border-indigo-100"
+         data-keywords="building safety inspection">
+        <div class="flex items-center mb-3">
+          <div class="bg-indigo-100 p-3 rounded-full mr-4">
+            <i data-feather="shield" class="w-6 h-6 text-indigo-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Building Safety Checklist</h2>
+        </div>
+        <p class="text-gray-600">Create, review, and export site building safety inspection checklists.</p>
+      </a>
+
+      <!-- Chemical Material Safety Checklist -->
+      <a href="{{ url_for('con_cmsc_index') if 'con_cmsc_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/chemical-safety' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-purple-50 border-2 border-purple-100"
+         data-keywords="chemical material msds sds storage ppe spill flammable">
+        <div class="flex items-center mb-3">
+          <div class="bg-purple-100 p-3 rounded-full mr-4">
+            <i data-feather="flask" class="w-6 h-6 text-purple-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Chemical Material Safety Checklist</h2>
+        </div>
+        <p class="text-gray-600">
+          Inspect chemical storage and handling conditions, PPE, ventilation, and emergency facilities.
+        </p>
+      </a>
+
+      <!-- Chlorine Building Checklist -->
+      <a href="{{ url_for('con_cbcl_index') if 'con_cbcl_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/chlorine-building' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-sky-50 border-2 border-sky-100"
+         data-keywords="chlorine building first aid ppe gas">
+        <div class="flex items-center mb-3">
+          <div class="bg-sky-100 p-3 rounded-full mr-4">
+            <i data-feather="alert-triangle" class="w-6 h-6 text-sky-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Chlorine Building Checklist</h2>
+        </div>
+        <p class="text-gray-600">
+          Inspect chlorine rooms, PPE availability, and first aid readiness in treatment facilities.
+        </p>
+      </a>
+
+      <!-- Compressed Gas Checklist -->
+      <a href="{{ url_for('con_cgc_index') if 'con_cgc_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/compressed-gas' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-red-50 border-2 border-red-100"
+         data-keywords="compressed gas cylinders handling storage">
+        <div class="flex items-center mb-3">
+          <div class="bg-red-100 p-3 rounded-full mr-4">
+            <i data-feather="wind" class="w-6 h-6 text-red-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Compressed Gas Checklist</h2>
+        </div>
+        <p class="text-gray-600">
+          Verify safe handling, use, and storage of compressed gas cylinders at the site.
+        </p>
+      </a>
+
+      <!-- Construction Project Checklist -->
+      <a href="{{ url_for('con_cpc_index') if 'con_cpc_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/construction-project' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-slate-50 border-2 border-slate-100"
+         data-keywords="construction project housekeeping scaffolds vehicles general">
+        <div class="flex items-center mb-3">
+          <div class="bg-slate-100 p-3 rounded-full mr-4">
+            <i data-feather="hard-hat" class="w-6 h-6 text-slate-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Construction Project Checklist</h2>
+        </div>
+        <p class="text-gray-600">
+          Capture comprehensive HSE observations across general, housekeeping, scaffolds, vehicles, and more.
+        </p>
+      </a>
+
+      <!-- Electricity Rooms, Transformers & Generators -->
+      <a href="{{ url_for('con_ertg_index') if 'con_ertg_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/electricity-rooms' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-violet-50 border-2 border-violet-100"
+         data-keywords="electric room transformer generator access signage fire protection">
+        <div class="flex items-center mb-3">
+          <div class="bg-violet-100 p-3 rounded-full mr-4">
+            <i data-feather="cpu" class="w-6 h-6 text-violet-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">
+            Electricity Rooms, Transformers & Generators
+          </h2>
+        </div>
+        <p class="text-gray-600">
+          Check safety conditions for electrical rooms, transformers and generators, including access, signage and fire protection.
+        </p>
+      </a>
+
+      <!-- Elevator Safety Checklist -->
+      <a href="{{ url_for('con_elevator_index') if 'con_elevator_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/elevator-safety' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-amber-50 border-2 border-amber-100"
+         data-keywords="elevator safety cabin shaft machine room">
+        <div class="flex items-center mb-3">
+          <div class="bg-amber-100 p-3 rounded-full mr-4">
+            <i data-feather="arrow-up-circle" class="w-6 h-6 text-amber-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">
+            Elevator Safety Checklist
+          </h2>
+        </div>
+        <p class="text-gray-600">
+          Inspect elevator cabins, shafts, machine rooms, and safety systems using the standard checklist.
+        </p>
+      </a>
+
+      <!-- Emergency Exits Inspection Checklist -->
+      <a href="{{ url_for('con_emergency_exits_index') if 'con_emergency_exits_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/emergency-exits' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-amber-50 border-2 border-amber-100"
+         data-keywords="emergency exits escape routes signage lighting evacuation">
+        <div class="flex items-center mb-3">
+          <div class="bg-amber-100 p-3 rounded-full mr-4">
+            <i data-feather="log-out" class="w-6 h-6 text-amber-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">
+            Emergency Exits Inspection Checklist
+          </h2>
+        </div>
+        <p class="text-gray-600">
+          Inspect emergency exits, escape routes, signage, and lighting to ensure safe evacuation paths.
+        </p>
+      </a>
+
+      <!-- Excavation / Trenches Inspection Checklist -->
+      <a href="{{ url_for('con_excavation_index') if 'con_excavation_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/excavation-trenches' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-amber-50 border-2 border-amber-100"
+         data-keywords="excavation trenches shoring traffic control protection">
+        <div class="flex items-center mb-3">
+          <div class="bg-amber-100 p-3 rounded-full mr-4">
+            <i data-feather="zap" class="w-6 h-6 text-amber-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">
+            Excavation / Trenches Inspection
+          </h2>
+        </div>
+        <p class="text-gray-600">
+          Inspect excavation and trench sites for project boards, shoring, traffic control and worker protection.
+        </p>
+      </a>
+
+      <!-- Fire Alarm Equipment Inspection Checklist -->
+      <a href="{{ url_for('con_fae_index') if 'con_fae_index' in request.app.url_path_for.__self__.routes_map else '/consultant/hse/fire-alarm-equipment' }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-red-50 border-2 border-red-100"
+         data-keywords="fire alarm extinguisher hydrant sprinkler facp panel suppression foam hose reel">
+        <div class="flex items-center mb-3">
+          <div class="bg-red-100 p-3 rounded-full mr-4">
+            <i data-feather="bell" class="w-6 h-6 text-red-600"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Fire Alarm Equipment Inspection Checklist</h2>
+        </div>
+        <p class="text-gray-600">
+          Create and manage inspection checklists for fire extinguishers, hydrants, cabinets, sprinklers and alarm systems.
+        </p>
+      </a>
+
+      <!-- Fixed Cranes Checklist -->
+      <a href="{{ url_for('con_fixed_crane_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-teal-50 border-2 border-teal-100"
+         data-keywords="fixed crane inspection lifting hoist tower">
+        <div class="flex items-center mb-3">
+          <div class="bg-teal-100 p-3 rounded-full mr-4">
+            <i data-feather="truck" class="w-6 h-6 text-teal-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">
+            Fixed Cranes Checklist
+          </h2>
+        </div>
+        <p class="text-gray-600">
+          Complete and review inspection checklists for fixed cranes and export the official report.
+        </p>
+      </a>
+
+      <!-- Forklift Checklist -->
+      <a href="{{ url_for('con_forklift_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-amber-50 border-2 border-amber-100"
+         data-keywords="forklift flt truck">
+        <div class="flex items-center mb-3">
+          <div class="bg-amber-100 p-3 rounded-full mr-4">
+            <i data-feather="box" class="w-6 h-6 text-amber-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Forklift Checklists</h2>
+        </div>
+        <p class="text-gray-600">Create and review forklift inspection checklists, then export the report.</p>
+      </a>
+
+      <!-- Housekeeping Checklist -->
+      <a href="{{ url_for('con_housekeeping_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-yellow-50 border-2 border-yellow-100"
+         data-keywords="housekeeping cleanliness order waste debris">
+        <div class="flex items-center mb-3">
+          <div class="bg-yellow-100 p-3 rounded-full mr-4">
+            <i data-feather="broom" class="w-6 h-6 text-yellow-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Housekeeping Checklists</h2>
+        </div>
+        <p class="text-gray-600">Create and review housekeeping inspections, then export the report.</p>
+      </a>
+
+      <!-- Laboratory Safety Checklist -->
+      <a href="{{ url_for('con_laboratory_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-indigo-50 border-2 border-indigo-100"
+         data-keywords="laboratory safety lab chemicals eyewash fume hood">
+        <div class="flex items-center mb-3">
+          <div class="bg-indigo-100 p-3 rounded-full mr-4">
+            <i data-feather="microscope" class="w-6 h-6 text-indigo-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Laboratory Safety Checklists</h2>
+        </div>
+        <p class="text-gray-600">Create and review lab safety inspections, then export the report.</p>
+      </a>
+
+      <!-- Ladders Checklist -->
+      <a href="{{ url_for('con_ladders_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-yellow-50 border-2 border-yellow-100"
+         data-keywords="ladders step ladder extension ladder fall">
+        <div class="flex items-center mb-3">
+          <div class="bg-yellow-100 p-3 rounded-full mr-4">
+            <i data-feather="sliders" class="w-6 h-6 text-yellow-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Ladders Checklists</h2>
+        </div>
+        <p class="text-gray-600">Create and review ladder safety inspections, then export the report.</p>
+      </a>
+
+      <!-- Machinery & Equipment Checklist -->
+      <a href="{{ url_for('con_meq_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-orange-50 border-2 border-orange-100"
+         data-keywords="machinery equipment machine guard moving parts">
+        <div class="flex items-center mb-3">
+          <div class="bg-orange-100 p-3 rounded-full mr-4">
+            <i data-feather="tool" class="w-6 h-6 text-orange-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Machinery & Equipment</h2>
+        </div>
+        <p class="text-gray-600">Record safety checks and export the official report.</p>
+      </a>
+
+      <!-- Mobile Cranes Checklist -->
+      <a href="{{ url_for('con_mc_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-indigo-50 border-2 border-indigo-100"
+         data-keywords="mobile crane lifting rigging">
+        <div class="flex items-center mb-3">
+          <div class="bg-indigo-100 p-3 rounded-full mr-4">
+            <i data-feather="truck" class="w-6 h-6 text-indigo-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Mobile Cranes</h2>
+        </div>
+        <p class="text-gray-600">Log inspections and export the official report.</p>
+      </a>
+
+      <!-- Vehicle Safety Checklist -->
+      <a href="{{ url_for('con_vs_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-orange-50 border-2 border-orange-100"
+         data-keywords="vehicle safety fleet driver inspection">
+        <div class="flex items-center mb-3">
+          <div class="bg-orange-100 p-3 rounded-full mr-4">
+            <i data-feather="shield" class="w-6 h-6 text-orange-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Vehicle Safety</h2>
+        </div>
+        <p class="text-gray-600">Log vehicle inspections and export the official report.</p>
+      </a>
+
+      <!-- Scaffolding Safety Checklist -->
+      <a href="{{ url_for('con_sc_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-purple-50 border-2 border-purple-100"
+         data-keywords="scaffolding scaffold access guardrail">
+        <div class="flex items-center mb-3">
+          <div class="bg-purple-100 p-3 rounded-full mr-4">
+            <i data-feather="grid" class="w-6 h-6 text-purple-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Scaffolding Safety</h2>
+        </div>
+        <p class="text-gray-600">Record scaffold inspections and export the official report.</p>
+      </a>
+
+      <!-- Standby Generator Checklist -->
+      <a href="{{ url_for('con_sg_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-amber-50 border-2 border-amber-100"
+         data-keywords="standby generator genset fuel exhaust earthing">
+        <div class="flex items-center mb-3">
+          <div class="bg-amber-100 p-3 rounded-full mr-4">
+            <i data-feather="battery-charging" class="w-6 h-6 text-amber-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Standby Generator</h2>
+        </div>
+        <p class="text-gray-600">Capture generator checks and export the official report.</p>
+      </a>
+
+      <!-- Warehouse Safety Checklist -->
+      <a href="{{ url_for('con_wh_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-orange-50 border-2 border-orange-100"
+         data-keywords="warehouse racks storage forklift aisles">
+        <div class="flex items-center mb-3">
+          <div class="bg-orange-100 p-3 rounded-full mr-4">
+            <i data-feather="box" class="w-6 h-6 text-orange-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Warehouse Safety</h2>
+        </div>
+        <p class="text-gray-600">Record warehouse checks and export the official report.</p>
+      </a>
+
+      <!-- Welding & Cutting Checklist -->
+      <a href="{{ url_for('con_weld_index') }}"
+         class="option-card bg-white rounded-xl shadow-md p-6 hover:bg-rose-50 border-2 border-rose-100"
+         data-keywords="welding cutting hot work sparks gas torch">
+        <div class="flex items-center mb-3">
+          <div class="bg-rose-100 p-3 rounded-full mr-4">
+            <i data-feather="zap" class="w-6 h-6 text-rose-700"></i>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-800">Welding &amp; Cutting</h2>
+        </div>
+        <p class="text-gray-600">Complete safety checks and export the official report.</p>
+      </a>
+    </section>
+
+    <!-- Latest HSE queue -->
+    <section class="max-w-6xl mx-auto mt-10" data-aos="fade-up">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-2xl font-semibold text-gray-800">Latest Pending HSE Items</h2>
+        <a href="{{ url_for('con_requests_index') if 'con_requests_index' in request.app.url_path_for.__self__.routes_map else '/consultant/requests' }}"
+           class="text-blue-600 hover:text-blue-800 text-sm inline-flex items-center">
+          View all <i data-feather="arrow-right" class="w-4 h-4 ml-1"></i>
+        </a>
+      </div>
+
+      {% set rows = (hse_items or []) if hse_items is defined else [] %}
+      {% if rows|length == 0 %}
+        <div class="bg-white rounded shadow p-6 text-center text-gray-600">No pending HSE items.</div>
+      {% else %}
+        <div class="bg-white rounded shadow overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Ref</th>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Project</th>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Contractor</th>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Type</th>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Date</th>
+                <th class="px-4 py-2 text-left font-medium text-gray-700">Status</th>
+                <th class="px-4 py-2 text-right font-medium text-gray-700">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {% for x in rows[:5] %}
+                {% set status = x.status or 'Under Review' %}
+                {% set tone =
+                  'bg-yellow-100 text-yellow-800' if status == 'Under Review' else
+                  'bg-green-100 text-green-800'  if status == 'Approved' else
+                  'bg-red-100 text-red-800'      if status == 'Rejected' else
+                  'bg-gray-100 text-gray-700' %}
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-2 font-medium text-gray-900">{{ x.ref or x.code or '—' }}</td>
+                  <td class="px-4 py-2 text-gray-700">{{ x.project_name or '—' }}</td>
+                  <td class="px-4 py-2 text-gray-700">{{ x.contractor_name or '—' }}</td>
+                  <td class="px-4 py-2 text-gray-700">{{ x.type or '—' }}</td>
+                  <td class="px-4 py-2 text-gray-700">{{ x.date.strftime('%Y-%m-%d') if x.date else '—' }}</td>
+                  <td class="px-4 py-2"><span class="px-2 py-1 text-xs rounded {{ tone }}">{{ status }}</span></td>
+                  <td class="px-4 py-2 text-right">
+                    <a href="{{ url_for('con_hse_item_detail', item_id=x.id) if 'con_hse_item_detail' in request.app.url_path_for.__self__.routes_map else '#' }}"
+                       class="inline-flex items-center px-3 py-1.5 rounded border hover:bg-gray-50">
+                      <i data-feather="eye" class="w-4 h-4 mr-1"></i> View
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+  </main>
+
+  <footer class="bg-gray-800 text-white py-8 text-center">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE & Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>
+    AOS.init();
+    feather.replace();
+
+    (function () {
+      const input  = document.getElementById('hseSearch');
+      const clear  = document.getElementById('hseSearchClear');
+      const empty  = document.getElementById('hseSearchEmpty');
+      const grid   = document.getElementById('hseCards');
+
+      function norm(s){ return (s||'').toLowerCase(); }
+      function cardText(a){
+        const title = a.querySelector('h2')?.textContent || '';
+        const desc  = a.querySelector('p')?.textContent || '';
+        const keys  = a.getAttribute('data-keywords') || '';
+        const href  = a.getAttribute('href') || '';
+        return `${title} ${desc} ${keys} ${href}`;
+      }
+
+      function filter(){
+        const q = norm(input.value.trim());
+        const cards = Array.from(grid.querySelectorAll('a.option-card'));
+        let shown = 0;
+        if (!q) {
+          cards.forEach(c => c.classList.remove('hidden'));
+          empty.classList.add('hidden');
+          clear.classList.add('hidden');
+          if (window.AOS && AOS.refreshHard) AOS.refreshHard();
+          return;
+        }
+        cards.forEach(c => {
+          const text = norm(cardText(c));
+          const ok = text.includes(q);
+          c.classList.toggle('hidden', !ok);
+          if (ok) shown++;
+        });
+        empty.classList.toggle('hidden', shown !== 0);
+        clear.classList.toggle('hidden', q.length === 0);
+        if (window.AOS && AOS.refreshHard) AOS.refreshHard();
+      }
+
+      // Debounce typing + keyboard "/" focus + clear
+      let t; input.addEventListener('input', ()=>{ clearTimeout(t); t = setTimeout(filter, 120); });
+      clear.addEventListener('click', ()=>{ input.value=''; filter(); input.focus(); });
+      window.addEventListener('keydown', (e)=>{ if(e.key==='/'){ e.preventDefault(); input.focus(); }});
+
+      filter();
+    })();
+  </script>
+</body>
+</html>

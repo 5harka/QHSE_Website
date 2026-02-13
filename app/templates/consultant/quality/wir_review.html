@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>WIR Review • Consultant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Replace Tailwind @apply with plain CSS so it works with the CDN build */
+    .sig-canvas { border: 1px solid #e5e7eb; background: #fff; border-radius: 0.5rem; touch-action: none; }
+    .form-label { display:block; font-size:0.875rem; font-weight:500; color:#374151; margin-bottom:0.25rem; }
+    .input {
+      width:100%;
+      padding:0.5rem 0.75rem;
+      border:1px solid #d1d5db; border-radius:0.375rem;
+      outline: none;
+    }
+    .input:focus { border-color:#3b82f6; box-shadow:0 0 0 2px rgba(59,130,246,.3); }
+    .textarea {
+      width:100%;
+      padding:0.5rem 0.75rem;
+      border:1px solid #d1d5db; border-radius:0.375rem;
+      outline: none; resize: vertical;
+    }
+    .textarea:focus { border-color:#3b82f6; box-shadow:0 0 0 2px rgba(59,130,246,.3); }
+    .badge { display:inline-flex; align-items:center; padding:0.125rem 0.5rem; font-size:0.75rem; font-weight:600; border-radius:0.25rem; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Header (keeps Export; adopts spacing/wrap from File B) -->
+  <header class="bg-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap gap-3 items-center justify-between">
+      <div class="flex items-center gap-3">
+        <a href="{{ url_for('con_wirs_index') }}" class="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100">← Back</a>
+        <h1 class="text-2xl font-semibold text-gray-800">WIR Review • <span class="text-gray-600">{{ wir.mir_ser_no }}</span></h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="text-sm text-gray-500">
+          Project: <span class="font-medium text-gray-700">{{ wir.project_name or '—' }}</span>
+        </div>
+        <a
+          href="{{ url_for('con_wir_export', wir_id=wir.wir_id) }}"
+          class="inline-flex items-center px-4 py-2 rounded-md bg-emerald-600 text-white hover:bg-emerald-700"
+          id="exportBtn"
+        >⬇️ Export to Excel</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    {% if success == '1' %}
+    <div class="mb-6 rounded border border-green-300 bg-green-50 text-green-800 px-4 py-3">
+      <strong>Saved.</strong> Your review has been recorded.
+    </div>
+    {% endif %}
+
+    <!-- WIR summary (spacing aligned to File B) -->
+    <section class="bg-white rounded-lg shadow p-6 mb-8">
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">WIR Summary</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div>
+          <div class="text-gray-500">MIR / WIR No.</div>
+          <div class="font-medium text-gray-800">{{ wir.mir_ser_no }}</div>
+        </div>
+        <div>
+          <div class="text-gray-500">Project</div>
+          <div class="font-medium text-gray-800">{{ wir.project_name or '—' }}</div>
+        </div>
+        <div>
+          <div class="text-gray-500">Contractor</div>
+          <div class="font-medium text-gray-800">{{ wir.contractor_name or '—' }}</div>
+        </div>
+        <div>
+          <div class="text-gray-500">Submitted</div>
+          <div class="font-medium text-gray-800">
+            {{ wir.date_submitted.strftime('%Y-%m-%d') if wir.date_submitted else '—' }}
+          </div>
+        </div>
+        <div>
+          <div class="text-gray-500">Discipline</div>
+          <div class="font-medium text-gray-800">
+            {% set pills = [] %}
+            {% if wir.discipline_civil %}{% set _ = pills.append('Civil') %}{% endif %}
+            {% if wir.discipline_architectural %}{% set _ = pills.append('Architectural') %}{% endif %}
+            {% if wir.discipline_mechanical %}{% set _ = pills.append('Mechanical') %}{% endif %}
+            {% if wir.discipline_electrical %}{% set _ = pills.append('Electrical') %}{% endif %}
+            {{ (pills|join(', ')) or '—' }}{% if wir.discipline_others %} ({{ wir.discipline_others }}){% endif %}
+          </div>
+        </div>
+        <div>
+          <div class="text-gray-500">Status</div>
+          {% set s = wir.status or 'Under Review' %}
+          {% set cls = 'bg-yellow-100 text-yellow-800' if s=='Under Review' else ('bg-green-100 text-green-800' if s=='Approved' else ('bg-red-100 text-red-800' if s=='Rejected' else 'bg-gray-100 text-gray-800')) %}
+          <span class="badge {{ cls }}">{{ s }}</span>
+        </div>
+      </div>
+
+      <!-- Attachments -->
+      <div class="mt-4">
+        <div class="text-gray-500 text-sm mb-2">Attachments</div>
+        {% if wir.attachment_location or wir.attachment_checklist or wir.attachment_surveyor
+              or wir.attachment_shop_drawing or wir.attachment_test_reports or wir.attachment_others %}
+          <div class="flex flex-wrap gap-3 text-sm">
+            {% if wir.attachment_location %}<a class="text-blue-600 hover:underline" target="_blank" href="{{ wir.attachment_location }}">Location</a>{% endif %}
+            {% if wir.attachment_checklist %}<a class="text-blue-600 hover:underline" target="_blank" href="{{ wir.attachment_checklist }}">Checklist</a>{% endif %}
+            {% if wir.attachment_surveyor %}<a class="text-blue-600 hover:underline" target="_blank" href="{{ wir.attachment_surveyor }}">Surveyor</a>{% endif %}
+            {% if wir.attachment_shop_drawing %}<a class="text-blue-600 hover:underline" target="_blank" href="{{ wir.attachment_shop_drawing }}">Shop Drawing</a>{% endif %}
+            {% if wir.attachment_test_reports %}<a class="text-blue-600 hover:underline" target="_blank" href="{{ wir.attachment_test_reports }}">Test Reports</a>{% endif %}
+            {% if wir.attachment_others %}<a class="text-blue-600 hover:underline" target="_blank" href="{{ wir.attachment_others }}">Others</a>{% endif %}
+          </div>
+        {% else %}
+          <div class="text-gray-400 text-sm">—</div>
+        {% endif %}
+      </div>
+
+      <!-- Photos -->
+<div class="mt-6">
+  <div class="text-gray-500 text-sm mb-2">Photos</div>
+
+  {% if photos is defined and photos|length > 0 %}
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+      {% for p in photos %}
+        {% set src = (p.file_path or '').replace('\\','/') %}
+        <a href="{{ src }}" target="_blank" class="block rounded border bg-white p-2 hover:bg-gray-50">
+          <img src="{{ src }}" class="w-full h-28 object-cover rounded" alt="WIR photo">
+          <div class="mt-1 text-xs text-gray-600 truncate">{{ p.file_name or 'Photo' }}</div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-gray-400 text-sm">—</div>
+  {% endif %}
+</div>
+    </section>
+
+    <!-- Review form (spacing & grouping aligned to File B) -->
+    <form method="post" action="{{ url_for('con_wir_review_post', wir_id=wir.wir_id) }}" class="bg-white rounded-lg shadow p-6 space-y-8">
+      <!-- Inspector section -->
+      <section>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">1) Site Inspector’s Review</h3>
+
+        <div class="space-y-4">
+          <div>
+            <label class="form-label">Site Inspector’s Comments</label>
+            <textarea name="inspector_comments" rows="5" class="textarea"
+              placeholder="Enter observations, defects, references…">{{ (review and review.inspector_comments) or '' }}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="form-label">Inspector Name</label>
+              <input name="inspector_name" type="text" class="input" value="{{ (review and review.inspector_name) or '' }}">
+            </div>
+            <div>
+              <label class="form-label">Inspector Position</label>
+              <input name="inspector_position" type="text" class="input" value="{{ (review and review.inspector_position) or '' }}">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+            <div class="md:col-span-2">
+              <label class="form-label mb-2">Inspector Signature</label>
+              <canvas id="inspectorCanvas" class="sig-canvas w-full h-40"></canvas>
+              <div class="mt-2 flex items-center gap-3">
+                <button type="button" id="inspectorClear" class="px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">Clear</button>
+                <span class="text-xs text-gray-500">Sign inside the box.</span>
+              </div>
+              <!-- Hidden field stores base64 data URL (keep original name) -->
+              <input type="hidden" name="inspector_signature_data" id="inspectorSigData">
+              {% if review and review.inspector_signature_url %}
+                <p class="mt-2 text-xs text-gray-500">Existing signature on file.</p>
+              {% endif %}
+            </div>
+            <div>
+              <label class="form-label">Date</label>
+              <input name="inspector_date" type="date" class="input"
+                     value="{{ (review and review.inspector_date and review.inspector_date.strftime('%Y-%m-%d')) or '' }}">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Test result + notes -->
+      <section>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">2) Witnessed Site Test Result (if any)</h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2">
+            <label class="form-label">Test Result Notes</label>
+            <textarea name="test_result_notes" rows="5" class="textarea"
+              placeholder="Record details of any witnessed tests, instruments, readings, etc.">{{ (review and review.test_result_notes) or '' }}</textarea>
+          </div>
+          <div>
+            <label class="form-label mb-2">Result</label>
+            {% set tr = review.test_result if review else None %}
+            <!-- Keep original select control; spacing aligned -->
+            <select name="test_result" class="input">
+              <option value="" {{ '' == (tr or '') and 'selected' or '' }}>—</option>
+              <option value="PASSED" {{ (tr=='PASSED') and 'selected' or '' }}>PASSED</option>
+              <option value="FAILED" {{ (tr=='FAILED') and 'selected' or '' }}>FAILED</option>
+              <option value="NA" {{ (tr=='NA') and 'selected' or '' }}>N/A</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Supervising consultant -->
+      <section>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">3) Supervising Consultant</h3>
+
+        <div class="space-y-4">
+          <div>
+            <label class="form-label">Comments</label>
+            <textarea name="supervising_comments" rows="4" class="textarea"
+              placeholder="Approval notes, required corrective actions, etc.">{{ (review and review.supervising_comments) or '' }}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div>
+    <label class="form-label mb-2">Approval</label>
+    {% set ap = review.supervising_approval if review else None %}
+    <select name="supervising_approval" class="input">
+      <option value="" {{ ''==(ap or '') and 'selected' or '' }}>—</option>
+      <option value="APPROVED" {{ (ap=='APPROVED') and 'selected' or '' }}>Approved</option>
+      <option value="APPROVED_WITH_COMMENTS" {{ (ap=='APPROVED_WITH_COMMENTS') and 'selected' or '' }}>Approved with Comments</option>
+      <option value="COMPLY_COMMENTS_AND_RESUBMIT" {{ (ap=='COMPLY_COMMENTS_AND_RESUBMIT') and 'selected' or '' }}>Comply Comments & Resubmit</option>
+      <option value="REJECTED" {{ (ap=='REJECTED') and 'selected' or '' }}>Rejected</option>
+    </select>
+  </div>
+
+  <div>
+    <label class="form-label mb-2">Approval Comment</label>
+    <textarea name="approval_comment" rows="3" class="textarea"
+      placeholder="Explain why it was approved/rejected or what to correct for resubmission…">{{ (review and review.approval_comment) or '' }}</textarea>
+  </div>
+</div>
+      </section>
+
+      <!-- Consultant info (bottom) -->
+      <section>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">4) Consultant Sign-off</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="form-label">Consultant Name</label>
+            <input name="consultant_name" type="text" class="input" value="{{ (review and review.consultant_name) or '' }}">
+          </div>
+          <div>
+            <label class="form-label">Consultant Position</label>
+            <input name="consultant_position" type="text" class="input" value="{{ (review and review.consultant_position) or '' }}">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <div class="md:col-span-2">
+            <label class="form-label mb-2">Consultant Signature</label>
+            <canvas id="consultantCanvas" class="sig-canvas w-full h-40"></canvas>
+            <div class="mt-2 flex items-center gap-3">
+              <button type="button" id="consultantClear" class="px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">Clear</button>
+              <span class="text-xs text-gray-500">Sign inside the box.</span>
+            </div>
+            <input type="hidden" name="consultant_signature_data" id="consultantSigData">
+            {% if review and review.consultant_signature_url %}
+              <p class="mt-2 text-xs text-gray-500">Existing signature on file.</p>
+            {% endif %}
+          </div>
+          <div>
+            <label class="form-label">Date</label>
+            <input name="consultant_date" type="date" class="input"
+                   value="{{ (review and review.consultant_date and review.consultant_date.strftime('%Y-%m-%d')) or '' }}">
+          </div>
+        </div>
+      </section>
+
+      <!-- Actions -->
+      <div class="flex justify-end gap-3 pt-2">
+        <a href="{{ url_for('con_wirs_index') }}" class="px-4 py-2 rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-100">Cancel</a>
+        <button type="submit" class="px-6 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700">Save Review</button>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    // Export button transient label
+    const exportBtn = document.getElementById('exportBtn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => {
+        exportBtn.dataset.oldText = exportBtn.textContent;
+        exportBtn.textContent = 'Preparing…';
+        setTimeout(() => { exportBtn.textContent = exportBtn.dataset.oldText }, 4000);
+      });
+    }
+
+    // Minimal signature pad without external libs (unchanged backend field names)
+    function makePad(canvasId, clearBtnId, hiddenId) {
+      const canvas = document.getElementById(canvasId);
+      const clearBtn = document.getElementById(clearBtnId);
+      const hidden = document.getElementById(hiddenId);
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      let drawing = false, last = null;
+
+      // Scale for sharpness on HiDPI
+      function resize() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * ratio;
+        canvas.height = rect.height * ratio;
+        ctx.scale(ratio, ratio);
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#111827';
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function pos(e) {
+        const r = canvas.getBoundingClientRect();
+        if (e.touches && e.touches[0]) {
+          return { x: e.touches[0].clientX - r.left, y: e.touches[0].clientY - r.top };
+        } else {
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+      }
+
+      function start(e){ drawing = true; last = pos(e); e.preventDefault(); }
+      function move(e){
+        if (!drawing) return;
+        const p = pos(e);
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        last = p;
+        // update hidden field each stroke
+        hidden.value = canvas.toDataURL('image/png');
+        e.preventDefault();
+      }
+      function end(e){ drawing = false; e.preventDefault(); }
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      canvas.addEventListener('mouseup', end);
+      canvas.addEventListener('mouseleave', end);
+
+      canvas.addEventListener('touchstart', start, {passive:false});
+      canvas.addEventListener('touchmove', move, {passive:false});
+      canvas.addEventListener('touchend', end, {passive:false});
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          ctx.clearRect(0,0,canvas.width, canvas.height);
+          hidden.value = '';
+        });
+      }
+    }
+
+    makePad('inspectorCanvas','inspectorClear','inspectorSigData');
+    makePad('consultantCanvas','consultantClear','consultantSigData');
+  </script>
+</body>
+</html>

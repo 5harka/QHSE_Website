@@ -1,0 +1,332 @@
+{% set consultant_items = consultant_rows if consultant_rows is defined and consultant_rows is not none else rows or [] %}
+{% set contractor_items = contractor_rows if contractor_rows is defined and contractor_rows is not none else [] %}
+{% set is_contractor = (role is defined and role == 'contractor') %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>
+    {% if is_contractor %}
+      Contractor • Construction Project Checklists
+    {% else %}
+      Consultant • Construction Project Checklists
+    {% endif %}
+  </title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+</head>
+
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+{% if role == "consultant" %}
+  {% include "partials/_header_consultant.html" %}
+{% else %}
+  {% include "partials/_header_contractor.html" %}
+{% endif %}
+
+<main class="flex-grow container mx-auto px-4 py-10 space-y-10" data-aos="fade-up">
+  <div class="flex items-center justify-between mb-2">
+    <div>
+      <h1 class="text-3xl font-bold text-gray-800 mb-1">Construction Project Checklists</h1>
+      <p class="text-gray-600 text-sm">Create, review, track and export HSE checklists for construction projects.</p>
+    </div>
+
+    <a href="{% if is_contractor %}{{ url_for('ctr_cpc_new') }}{% else %}{{ url_for('con_cpc_new') }}{% endif %}"
+       class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm shadow">
+      <i data-feather="plus" class="w-4 h-4"></i>
+      New Checklist
+    </a>
+  </div>
+
+  {% if (consultant_items|length == 0) and (contractor_items|length == 0) %}
+    <div class="bg-white rounded-xl shadow p-8 text-center text-gray-500">
+      No construction project checklists yet.
+      <a href="{% if is_contractor %}{{ url_for('ctr_cpc_new') }}{% else %}{{ url_for('con_cpc_new') }}{% endif %}"
+         class="text-blue-600">Create the first one</a>.
+    </div>
+  {% else %}
+
+    {# ================= Consultant Records ================= #}
+    {% if consultant_items|length > 0 %}
+    <div class="bg-white rounded-xl shadow overflow-x-auto overflow-y-visible">
+      <div class="px-4 pt-4 pb-2 border-b border-gray-100">
+        <h2 class="text-lg font-semibold text-gray-800">Consultant Checklists</h2>
+        <p class="text-xs text-gray-500">Your own checklists (Public/Private, Open/Closed).</p>
+      </div>
+
+      <table class="min-w-full text-sm">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Site</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Contractor</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Checklist Date</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Approval</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Access</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Action by</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Intake Date</th>
+            <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Days Passed</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Record</th>
+            <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for row in consultant_items %}
+          {% set r = row.record if row.record is defined else row %}
+
+          {# ---- Approval status mapping (incl. RESUBMIT_WITH_COMMENTS) ---- #}
+          {% set raw_status = r.approval_status or r.status or 'UNDER_REVIEW' %}
+          {% if raw_status == 'APPROVED' %}
+            {% set status_label = 'Approved' %}
+            {% set status_cls = 'bg-green-100 text-green-700' %}
+          {% elif raw_status == 'APPROVED_WITH_COMMENTS' %}
+            {% set status_label = 'Approved with comments' %}
+            {% set status_cls = 'bg-blue-100 text-blue-700' %}
+          {% elif raw_status == 'RESUBMIT_WITH_COMMENTS' %}
+            {% set status_label = 'Resubmit with comments' %}
+            {% set status_cls = 'bg-orange-50 text-orange-700' %}
+          {% elif raw_status == 'REJECTED' %}
+            {% set status_label = 'Rejected' %}
+            {% set status_cls = 'bg-red-100 text-red-700' %}
+          {% else %}
+            {% set status_label = 'Under review' %}
+            {% set status_cls = 'bg-gray-100 text-gray-700' %}
+          {% endif %}
+
+          {% set access_val = (row.access if row.access is defined and row.access else (r.access or 'PUBLIC')) %}
+          {% set rec_status = (row.record_status if row.record_status is defined and row.record_status else (r.record_status or 'OPEN')) %}
+
+          {# ---- Comment: CPC stores approval_comments ---- #}
+          {% set comment = (row.comment if row.comment is defined else none) or r.approval_comment or r.approval_comments or '' %}
+          {% set pill_id = "cpc-status-comment-cons-" ~ r.id %}
+
+          <tr class="border-t border-gray-100 hover:bg-gray-50 align-top">
+            <td class="px-4 py-3 whitespace-nowrap">{{ r.site or '—' }}</td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ r.contractor or '—' }}</td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ r.checklist_date or '—' }}</td>
+
+            {# Approval pill + comment popover (CMSC style) #}
+            <td class="px-4 py-3 whitespace-nowrap align-top">
+              <div class="relative inline-block">
+                <button type="button"
+                        class="inline-flex items-center px-2 py-1 text-xs rounded {{ status_cls }} js-cpc-status"
+                        data-target="{{ pill_id }}"
+                        title="{{ comment|e }}">
+                  {{ status_label }}
+                  {% if comment %}
+                    <i data-feather="message-circle" class="w-3 h-3 ml-1 opacity-80"></i>
+                  {% endif %}
+                </button>
+
+                {% if comment %}
+                <div id="{{ pill_id }}"
+                     onclick="event.stopPropagation()"
+                     class="hidden absolute top-full left-0 mt-2 w-80 z-50 bg-white border border-gray-200 rounded-lg shadow-lg px-3 py-2 text-xs text-gray-700 whitespace-normal break-words max-h-48 overflow-auto">
+                  {{ comment }}
+                </div>
+                {% endif %}
+              </div>
+            </td>
+
+            <td class="px-4 py-3 whitespace-nowrap">
+              {% if access_val|upper == 'PUBLIC' %}
+                <span class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700">Public</span>
+              {% else %}
+                <span class="px-2 py-1 text-xs rounded bg-gray-200 text-gray-800">Private</span>
+              {% endif %}
+            </td>
+
+            <td class="px-4 py-3 whitespace-nowrap">{{ row.action_by_name or r.action_by or '—' }}</td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ row.intake_date or '—' }}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">{{ row.days_passed if row.days_passed is not none else '—' }}</td>
+
+            <td class="px-4 py-3 whitespace-nowrap">
+              <form method="post" action="{{ url_for('con_cpc_toggle', rec_id=r.id) }}">
+                {% if rec_status|upper == 'CLOSED' or r.is_closed %}
+                  <button class="px-2 py-1 text-xs rounded bg-gray-200 text-gray-800 border hover:bg-gray-300"
+                          title="Click to reopen and resume days count">Closed</button>
+                {% else %}
+                  <button class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-200"
+                          title="Click to close and freeze days count">Open</button>
+                {% endif %}
+              </form>
+            </td>
+
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <div class="inline-flex gap-2">
+<a href="{% if is_contractor %}{{ url_for('ctr_cpc_detail', rec_id=r.id) }}{% else %}{{ url_for('con_cpc_detail', rec_id=r.id) }}{% endif %}"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-gray-50">
+                  <i data-feather="edit-3" class="w-4 h-4"></i> Edit
+                </a>
+                <a href="{{ url_for('con_cpc_export', rec_id=r.id) }}"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                  <i data-feather="download" class="w-4 h-4"></i> Export
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {# ================= Contractor Records ================= #}
+    {% if contractor_items|length > 0 %}
+    <div class="bg-white rounded-xl shadow overflow-x-auto overflow-y-visible">
+      <div class="px-4 pt-4 pb-2 border-b border-gray-100">
+        <h2 class="text-lg font-semibold text-gray-800">Contractor Checklists</h2>
+        <p class="text-xs text-gray-500">Public checklists submitted by contractors.</p>
+      </div>
+
+      <table class="min-w-full text-sm">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Site</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Contractor</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Checklist Date</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Approval</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Access</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Action by</th>
+            <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Intake Date</th>
+            <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Days Passed</th>
+            <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for row in contractor_items %}
+          {% set r = row.record if row.record is defined else row %}
+
+          {% set raw_status = r.approval_status or r.status or 'UNDER_REVIEW' %}
+          {% if raw_status == 'APPROVED' %}
+            {% set status_label = 'Approved' %}
+            {% set status_cls = 'bg-green-100 text-green-700' %}
+          {% elif raw_status == 'APPROVED_WITH_COMMENTS' %}
+            {% set status_label = 'Approved with comments' %}
+            {% set status_cls = 'bg-blue-100 text-blue-700' %}
+          {% elif raw_status == 'RESUBMIT_WITH_COMMENTS' %}
+            {% set status_label = 'Resubmit with comments' %}
+            {% set status_cls = 'bg-orange-50 text-orange-700' %}
+          {% elif raw_status == 'REJECTED' %}
+            {% set status_label = 'Rejected' %}
+            {% set status_cls = 'bg-red-100 text-red-700' %}
+          {% else %}
+            {% set status_label = 'Under review' %}
+            {% set status_cls = 'bg-gray-100 text-gray-700' %}
+          {% endif %}
+
+          {% set access_val = (row.access if row.access is defined and row.access else (r.access or 'PUBLIC')) %}
+
+          {% set comment = (row.comment if row.comment is defined else none) or r.approval_comment or r.approval_comments or '' %}
+          {% set pill_id = "cpc-status-comment-ctr-" ~ r.id %}
+
+          <tr class="border-t border-gray-100 hover:bg-gray-50 align-top">
+            <td class="px-4 py-3 whitespace-nowrap">{{ r.site or '—' }}</td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ r.contractor or '—' }}</td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ r.checklist_date or '—' }}</td>
+
+            <td class="px-4 py-3 whitespace-nowrap align-top">
+              <div class="relative inline-block">
+                <button type="button"
+                        class="inline-flex items-center px-2 py-1 text-xs rounded {{ status_cls }} js-cpc-status"
+                        data-target="{{ pill_id }}"
+                        title="{{ comment|e }}">
+                  {{ status_label }}
+                  {% if comment %}
+                    <i data-feather="message-circle" class="w-3 h-3 ml-1 opacity-80"></i>
+                  {% endif %}
+                </button>
+
+                {% if comment %}
+                <div id="{{ pill_id }}"
+                     onclick="event.stopPropagation()"
+                     class="hidden absolute top-full left-0 mt-2 w-80 z-50 bg-white border border-gray-200 rounded-lg shadow-lg px-3 py-2 text-xs text-gray-700 whitespace-normal break-words max-h-48 overflow-auto">
+                  {{ comment }}
+                </div>
+                {% endif %}
+              </div>
+            </td>
+
+            <td class="px-4 py-3 whitespace-nowrap">
+              {% if access_val|upper == 'PUBLIC' %}
+                <span class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700">Public</span>
+              {% else %}
+                <span class="px-2 py-1 text-xs rounded bg-gray-200 text-gray-800">Private</span>
+              {% endif %}
+            </td>
+
+            <td class="px-4 py-3 whitespace-nowrap">{{ row.action_by_name or r.action_by or '—' }}</td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ row.intake_date or '—' }}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">{{ row.days_passed if row.days_passed is not none else '—' }}</td>
+
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <div class="inline-flex gap-2">
+<a href="{% if is_contractor %}{{ url_for('ctr_cpc_detail', rec_id=r.id) }}{% else %}{{ url_for('con_cpc_detail', rec_id=r.id) }}{% endif %}"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-gray-50">
+                  <i data-feather="eye" class="w-4 h-4"></i> View
+                </a>
+                <a href="{{ url_for('con_cpc_export', rec_id=r.id) }}"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                  <i data-feather="download" class="w-4 h-4"></i> Export
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+  {% endif %}
+</main>
+
+<footer class="bg-gray-800 text-white py-8 text-center">
+  <p class="text-gray-400 text-sm">&copy; 2025 HSE &amp; Quality Management System. All rights reserved.</p>
+</footer>
+
+<script>
+  AOS.init();
+  feather.replace();
+
+  // Approval comment popovers (same interaction style as cmsc_list)
+  document.addEventListener("DOMContentLoaded", function () {
+    const pills = document.querySelectorAll(".js-cpc-status");
+
+    pills.forEach(function (pill) {
+      pill.addEventListener("click", function (event) {
+        event.stopPropagation();
+
+        const targetId = pill.getAttribute("data-target");
+        if (!targetId) return;
+
+        const el = document.getElementById(targetId);
+        if (!el) return;
+
+        // Hide all other CPC popovers
+        document.querySelectorAll("[id^='cpc-status-comment-']").forEach(function (other) {
+          if (other.id !== targetId) {
+            other.classList.add("hidden");
+          }
+        });
+
+        el.classList.toggle("hidden");
+      });
+    });
+
+    // Close all popovers when clicking outside
+    document.addEventListener("click", function () {
+      document.querySelectorAll("[id^='cpc-status-comment-']").forEach(function (el) {
+        el.classList.add("hidden");
+      });
+    });
+  });
+</script>
+
+</body>
+</html>

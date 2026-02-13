@@ -1,0 +1,13 @@
+body {
+  font-family: Arial, sans-serif;
+  margin: 2rem;
+}
+
+h1 {
+  color: #003366;
+}
+
+button {
+  margin: 0.5rem;
+  padding: 0.5rem 1rem;
+}

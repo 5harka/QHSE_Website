@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Monthly HSE Report</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    th, td { white-space: nowrap; }
+    .sticky-head thead th { position: sticky; top: 0; background: #f9fafb; z-index: 10; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center">
+        <img src="{{ url_for('static', path='img/logo.png') }}" class="h-12 mr-4" alt="Logo">
+        <h1 class="text-2xl font-bold text-gray-800">Consultant Portal</h1>
+      </div>
+      <nav>
+        <ul class="flex space-x-6">
+          <li><a href="{{ url_for('consultant_home') }}" class="text-gray-600 hover:text-blue-600">Home</a></li>
+          <li><a href="{{ url_for('con_hse_home') }}" class="text-blue-600 font-medium">HSE</a></li>
+          <li><a href="{{ url_for('consultant_quality_home') }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>
+          <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Form -->
+  <form
+    method="post"
+    action="{% if header %}{{ url_for('con_hse_reports_excel_update', header_id=header.id) }}{% else %}{{ url_for('con_hse_reports_excel_create') }}{% endif %}"
+    class="flex-grow"
+  >
+    <main class="container mx-auto px-4 py-8 space-y-6">
+
+      <!-- Top info -->
+      <section class="bg-white rounded-xl shadow p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-2xl font-bold text-gray-800">
+              {% if header %}Edit Monthly HSE Report{% else %}New Monthly HSE Report{% endif %}
+            </h1>
+            <p class="text-gray-600 text-sm">Fill in general info and monthly HSE indicators.</p>
+          </div>
+          <a href="{{ url_for('con_hse_reports_excel_index') }}"
+             class="px-4 py-2 rounded-lg border bg-white text-sm">
+            Back
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Operational Sector</label>
+            <input name="operational_sector" value="{{ header.operational_sector if header else '' }}" class="w-full border rounded px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">CBU / General Admin of Water Service</label>
+            <input name="cbu_or_wsa" value="{{ header.cbu_or_wsa if header else '' }}" class="w-full border rounded px-3 py-2 text-sm">
+          </div>
+          <div class="flex gap-2">
+            <div class="flex-1">
+              <label class="block text-sm text-gray-600 mb-1">Month</label>
+              <input name="month" value="{{ header.month if header else '' }}" class="w-full border rounded px-3 py-2 text-sm" placeholder="e.g. November">
+            </div>
+            <div class="w-28">
+              <label class="block text-sm text-gray-600 mb-1">Year</label>
+              <input name="year" value="{{ header.year if header else '' }}" class="w-full border rounded px-3 py-2 text-sm" placeholder="2025">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Contractor</label>
+            <input name="contractor" value="{{ header.contractor if header else '' }}" class="w-full border rounded px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Contractor Number</label>
+            <input name="contractor_number" value="{{ header.contractor_number if header else '' }}" class="w-full border rounded px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Duration</label>
+            <input name="duration" value="{{ header.duration if header else '' }}" class="w-full border rounded px-3 py-2 text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Project Name</label>
+            <input name="project_name" value="{{ header.project_name if header else '' }}" class="w-full border rounded px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Project Site</label>
+            <input name="project_site" value="{{ header.project_site if header else '' }}" class="w-full border rounded px-3 py-2 text-sm">
+          </div>
+        </div>
+
+        <!-- PM info -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm text-gray-700 mb-1">1) Project Manager</label>
+            <input name="project_manager_name" value="{{ header.project_manager_name if header else '' }}" class="w-full border rounded px-3 py-2 text-sm" placeholder="Name">
+            <input name="project_manager_comm" value="{{ header.project_manager_comm if header else '' }}" class="w-full border rounded px-3 py-2 text-sm mt-2" placeholder="Means of Communication">
+            <input name="project_manager_phone" value="{{ header.project_manager_phone if header else '' }}" class="w-full border rounded px-3 py-2 text-sm mt-2" placeholder="Phone">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-700 mb-1">2) NWC Project Manager</label>
+            <input name="nwc_pm_name" value="{{ header.nwc_pm_name if header else '' }}" class="w-full border rounded px-3 py-2 text-sm" placeholder="Name">
+            <input name="nwc_pm_comm" value="{{ header.nwc_pm_comm if header else '' }}" class="w-full border rounded px-3 py-2 text-sm mt-2" placeholder="Means of Communication">
+            <input name="nwc_pm_phone" value="{{ header.nwc_pm_phone if header else '' }}" class="w-full border rounded px-3 py-2 text-sm mt-2" placeholder="Phone">
+          </div>
+        </div>
+      </section>
+
+      <!-- A) Lagging Indicators -->
+      <section class="bg-white rounded-xl shadow p-4">
+        <h2 class="text-lg font-semibold mb-4">A) Lagging Indicators</h2>
+        <div class="overflow-auto">
+          <table class="min-w-full text-sm sticky-head border">
+            <thead>
+              <tr>
+                <th class="px-3 py-2 text-left bg-gray-50">Indicator</th>
+                {% for col in month_columns %}
+                  <th class="px-3 py-2 text-center bg-gray-50 uppercase">{{ col }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for code, en, ar in indicators_a %}
+              {% set row = indicators_by_code[code] if indicators_by_code is defined and code in indicators_by_code else None %}
+              <tr class="border-t">
+                <td class="px-3 py-2">
+                  <div class="font-medium">{{ en }}</div>
+                  <div class="text-xs text-gray-400">{{ ar }}</div>
+                </td>
+                {% for col in month_columns %}
+                  <td class="px-1 py-1 text-center">
+                    <input
+                      name="{{ code }}_{{ col }}"
+                      data-code="{{ code }}"
+                      data-month="{{ col }}"
+                      value="{% if row %}{{ row|attr(col) or '' }}{% else %}{% endif %}"
+                      class="w-20 border rounded px-2 py-1 text-sm text-center">
+                  </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- B) Leading Indicators -->
+      <section class="bg-white rounded-xl shadow p-4">
+        <h2 class="text-lg font-semibold mb-4">B) Leading Indicators</h2>
+        <div class="overflow-auto">
+          <table class="min-w-full text-sm sticky-head border">
+            <thead>
+              <tr>
+                <th class="px-3 py-2 text-left bg-gray-50">Indicator</th>
+                {% for col in month_columns %}
+                  <th class="px-3 py-2 text-center bg-gray-50 uppercase">{{ col }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for code, en, ar in indicators_b %}
+              {% set row = indicators_by_code[code] if indicators_by_code is defined and code in indicators_by_code else None %}
+              <tr class="border-t">
+                <td class="px-3 py-2">
+                  <div class="font-medium">{{ en }}</div>
+                  <div class="text-xs text-gray-400">{{ ar }}</div>
+                </td>
+                {% for col in month_columns %}
+                  <td class="px-1 py-1 text-center">
+                    <input
+                      name="{{ code }}_{{ col }}"
+                      data-code="{{ code }}"
+                      data-month="{{ col }}"
+                      value="{% if row %}{{ row|attr(col) or '' }}{% else %}{% endif %}"
+                      class="w-20 border rounded px-2 py-1 text-sm text-center">
+                  </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Actions -->
+    <div class="container mx-auto px-4 py-6 flex justify-end gap-3">
+      <a href="{{ url_for('con_hse_reports_excel_index') }}" class="px-4 py-2 rounded-lg border bg-white text-sm">Cancel</a>
+      <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm">Save</button>
+    </div>
+  </form>
+
+  <footer class="bg-gray-800 text-white py-8 text-center mt-auto">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE & Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <!-- Auto total script -->
+  <script>
+    // months we want to sum
+    const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+
+    function recalcRowTotal(code) {
+      let sum = 0;
+      MONTHS.forEach(m => {
+        const inp = document.querySelector(`input[name="${code}_${m}"]`);
+        if (inp && inp.value.trim() !== "") {
+          const n = Number(inp.value);
+          if (!isNaN(n)) sum += n;
+        }
+      });
+      const totalInput = document.querySelector(`input[name="${code}_total_avg"]`);
+      if (totalInput) {
+        totalInput.value = sum;
+      }
+    }
+
+    // attach listeners to every month cell
+    document.querySelectorAll('input[data-code][data-month]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const code = inp.getAttribute('data-code');
+        recalcRowTotal(code);
+      });
+    });
+
+    // run once on load (for edit mode)
+    window.addEventListener('DOMContentLoaded', () => {
+      const codes = new Set(
+        Array.from(document.querySelectorAll('input[data-code]')).map(i => i.getAttribute('data-code'))
+      );
+      codes.forEach(code => recalcRowTotal(code));
+    });
+  </script>
+</body>
+</html>

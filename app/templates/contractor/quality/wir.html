@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Works Inspection Request (WIR) • Dorsch Holding</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-4 flex flex-wrap gap-3 justify-between items-center">
+      <div class="flex items-center">
+        <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-10 mr-3" />
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold text-gray-800">Works Inspection Request</h1>
+
+          {% if wir %}
+            <div class="mt-1 flex flex-wrap items-center gap-2 text-sm">
+              <span class="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-700">
+                Revision: <span class="font-semibold ml-1">{{ wir.revision_no or 0 }}</span>
+              </span>
+
+              {% set s = wir.status or 'Under Review' %}
+              {% set cls = 'bg-yellow-100 text-yellow-800' if s in ['Under Review', 'Comply & Resubmit'] else ('bg-green-100 text-green-800' if s=='Approved' else ('bg-red-100 text-red-800' if s=='Rejected' else 'bg-gray-100 text-gray-700')) %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded {{ cls }}">{{ s }}</span>
+
+              {% if wir.elapsed_days is defined %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-blue-700">
+                  Days Passed: <span class="font-semibold ml-1">{{ wir.elapsed_days or 0 }}</span>
+                </span>
+              {% endif %}
+
+              {% if wir.is_closed %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded bg-gray-900 text-white">
+                  Closed (No Response)
+                </span>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-3">
+        <a href="{{ url_for('ctr_quality_home') }}" class="text-gray-600 hover:text-orange-600 transition">Back to Quality</a>
+        <a href="{{ url_for('ctr_requests') }}" class="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100">
+          My Requests
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-grow container mx-auto px-4 py-8 max-w-3xl">
+
+    <!-- Success banner -->
+    {% if request.query_params.get('success') == '1' %}
+    <div class="mb-6 rounded-lg border border-green-300 bg-green-50 text-green-800 px-4 py-3 flex items-start">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 mt-0.5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414L8.414 15l-4.121-4.121a1 1 0 111.414-1.414L8.414 12.172l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+      </svg>
+      <div>
+        {% if wir %}
+          <p class="font-medium">Your WIR update was saved and resubmitted for review.</p>
+        {% else %}
+          <p class="font-medium">Your WIR has been successfully submitted for review.</p>
+        {% endif %}
+        <div class="mt-3 flex flex-wrap gap-3">
+          <a href="{{ url_for('ctr_quality_home') }}" class="inline-flex items-center px-4 py-2 rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-100">
+            ← Back to Quality
+          </a>
+          <a href="{{ url_for('ctr_requests') }}" class="inline-flex items-center px-4 py-2 rounded-md bg-orange-600 text-white hover:bg-orange-700">
+            View My Requests
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {# ------------------------------------------------------------
+       Lock rules:
+       - New request: editable
+       - Existing request editable ONLY when:
+         status == "Comply & Resubmit" AND not closed AND not Approved/Rejected
+       The router can pass locked=True for safety; we also compute fallback here.
+       ------------------------------------------------------------ #}
+    {% set status_val = (wir.status if wir else '') %}
+    {% set computed_locked = false %}
+    {% if wir %}
+      {% if wir.is_closed %}
+        {% set computed_locked = true %}
+      {% elif status_val in ['Approved', 'Rejected'] %}
+        {% set computed_locked = true %}
+      {% elif status_val != 'Comply & Resubmit' %}
+        {% set computed_locked = true %}
+      {% endif %}
+    {% endif %}
+    {% set locked_final = (locked is defined and locked) or computed_locked %}
+
+    {% if wir and locked_final %}
+      <div class="mb-6 rounded-lg border border-gray-300 bg-gray-50 text-gray-800 px-4 py-3">
+        <p class="font-medium">This WIR is currently locked.</p>
+        <p class="text-sm text-gray-600 mt-1">
+          You can only edit/resubmit when the status is <span class="font-semibold">Comply &amp; Resubmit</span>.
+          {% if wir.is_closed %}
+            This one was auto-closed due to no activity for over 5 business days.
+          {% endif %}
+        </p>
+      </div>
+    {% endif %}
+
+    {% if wir and (wir.status or '') == 'Comply & Resubmit' and not locked_final %}
+      <div class="mb-6 rounded-lg border border-yellow-300 bg-yellow-50 text-yellow-900 px-4 py-3">
+        <p class="font-medium">Action required: this WIR was returned for correction.</p>
+        <p class="text-sm text-yellow-800 mt-1">
+          Update the information below and click <span class="font-semibold">Resubmit</span>.
+          This will increment the revision number and set the status back to <span class="font-semibold">Under Review</span>.
+        </p>
+      </div>
+    {% endif %}
+
+    <!-- Form -->
+    <form
+      method="post"
+      action="{% if wir %}{{ url_for('ctr_wir_resubmit', wir_id=wir.wir_id) }}{% else %}{{ url_for('ctr_wir_create') }}{% endif %}"
+      enctype="multipart/form-data"
+      class="bg-white rounded-lg shadow p-6 space-y-6"
+    >
+      <fieldset {% if locked_final %}disabled{% endif %}>
+
+        <!-- Section: General Information -->
+        <section>
+          <h2 class="text-lg font-semibold text-gray-900 border-b pb-2 mb-4">General Information</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">MIR Ser No. <span class="text-red-500">*</span></label>
+              <input name="mir_ser_no" required value="{{ wir.mir_ser_no if wir else '' }}"
+                class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Date <span class="text-red-500">*</span></label>
+              <input type="date" name="date" required
+                value="{{ (wir.date_submitted.strftime('%Y-%m-%d') if wir and wir.date_submitted else '') }}"
+                class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Cluster</label>
+              <input name="cluster" value="{{ wir.cluster if wir else '' }}"
+                class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Project Name <span class="text-red-500">*</span></label>
+              <input name="project_name" required value="{{ wir.project_name if wir else '' }}"
+                class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Consultant</label>
+              <input name="consultant" value="{{ wir.consultant if wir else '' }}"
+                class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Contractor <span class="text-red-500">*</span></label>
+              <input name="contractor_name" required value="{{ wir.contractor_name if wir else '' }}"
+                class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Section: Attachments -->
+        <section>
+          <h2 class="text-lg font-semibold text-gray-900 border-b pb-2 mb-4">Attachments</h2>
+          <p class="text-gray-500 text-sm mb-3">Tick any applicable items and upload supporting files.</p>
+
+          {% if wir %}
+            <div class="mb-4 rounded border bg-gray-50 px-4 py-3 text-sm">
+              <div class="font-medium text-gray-800 mb-2">Existing attachments</div>
+              <div class="flex flex-wrap gap-3">
+                {% if wir.attachment_location %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ wir.attachment_location }}">Location</a>{% endif %}
+                {% if wir.attachment_checklist %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ wir.attachment_checklist }}">Checklist</a>{% endif %}
+                {% if wir.attachment_surveyor %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ wir.attachment_surveyor }}">Surveyor</a>{% endif %}
+                {% if wir.attachment_shop_drawing %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ wir.attachment_shop_drawing }}">Shop Drawing</a>{% endif %}
+                {% if wir.attachment_test_reports %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ wir.attachment_test_reports }}">Test Reports</a>{% endif %}
+                {% if wir.attachment_others %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ wir.attachment_others }}">Others</a>{% endif %}
+                {% if not (wir.attachment_location or wir.attachment_checklist or wir.attachment_surveyor or wir.attachment_shop_drawing or wir.attachment_test_reports or wir.attachment_others) %}
+                  <span class="text-gray-500">—</span>
+                {% endif %}
+              </div>
+              <div class="text-xs text-gray-500 mt-2">Uploading a new file will replace the existing link for that attachment type.</div>
+            </div>
+          {% endif %}
+
+          <div class="space-y-4">
+            {% set att = [
+              ('Location', 'att-location', 'attachment_location_file'),
+              ('Inspection Checklist', 'att-checklist', 'attachment_checklist_file'),
+              ('Surveyor Field Sheet', 'att-surveyor', 'attachment_surveyor_file'),
+              ('Approved Shop Drawing', 'att-shop', 'attachment_shop_drawing_file'),
+              ('Test Reports (if any)', 'att-test', 'attachment_test_reports_file'),
+            ] %}
+            {% for label, pid, fname in att %}
+            <div>
+              <label class="inline-flex items-center gap-2">
+                <input type="checkbox" class="h-4 w-4 text-orange-600" data-toggle="#{{ pid }}" />
+                <span class="text-gray-800">{{ label }}</span>
+              </label>
+              <div id="{{ pid }}" class="hidden mt-2 ml-6">
+                <input type="file" name="{{ fname }}"
+                  class="w-full text-sm text-gray-700 file:mr-3 file:px-3 file:py-2 file:rounded file:border-0 file:bg-orange-600 file:text-white hover:file:bg-orange-700" />
+              </div>
+            </div>
+            {% endfor %}
+
+            <div>
+              <label class="inline-flex items-center gap-2">
+                <input type="checkbox" class="h-4 w-4 text-orange-600" data-toggle="#att-others" />
+                <span class="text-gray-800">Others (Specify)</span>
+              </label>
+              <div id="att-others" class="hidden mt-2 ml-6 space-y-2">
+                <input type="text" name="attachment_others_note" placeholder="Short description (optional)"
+                       class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+                <input type="file" name="attachment_others_file"
+                       class="w-full text-sm text-gray-700 file:mr-3 file:px-3 file:py-2 file:rounded file:border-0 file:bg-orange-600 file:text-white hover:file:bg-orange-700" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Photos -->
+<section>
+  <h2 class="text-lg font-semibold text-gray-900 border-b pb-2 mb-4">Photos</h2>
+  <p class="text-gray-500 text-sm mb-3">Upload site photos (optional). You can select multiple images (JPG/PNG).</p>
+
+  <input id="photosInput" type="file" name="photos" accept="image/png,image/jpeg" multiple
+    class="w-full text-sm text-gray-700 file:mr-3 file:px-3 file:py-2 file:rounded file:border-0 file:bg-orange-600 file:text-white hover:file:bg-orange-700" />
+
+  <!-- Preview BEFORE submit -->
+  <div id="photosPreview" class="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3"></div>
+
+  <!-- Preview AFTER submit (Saved photos from DB) -->
+  {% if photos is defined and photos|length > 0 %}
+    <div class="mt-6">
+      <div class="text-sm font-semibold text-gray-800 mb-2">Saved photos</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+        {% for p in photos %}
+          {# Ensure URL uses forward slashes #}
+          {% set src = (p.file_path or '').replace('\\','/') %}
+          <a href="{{ src }}" target="_blank" class="block rounded border bg-white p-2 hover:bg-gray-50">
+            <img src="{{ src }}" class="w-full h-28 object-cover rounded" alt="WIR photo">
+            <div class="mt-1 text-xs text-gray-600 truncate">{{ p.file_name or 'Photo' }}</div>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+        <!-- Discipline -->
+        <section>
+          <h2 class="text-lg font-semibold text-gray-900 border-b pb-2 mb-4">Discipline</h2>
+          <div class="grid grid-cols-2 gap-3">
+            {% set civil = (wir and wir.discipline_civil) %}
+            {% set arch  = (wir and wir.discipline_architectural) %}
+            {% set mech  = (wir and wir.discipline_mechanical) %}
+            {% set elec  = (wir and wir.discipline_electrical) %}
+            {% set oth   = (wir and wir.discipline_others) %}
+
+            <label class="inline-flex items-center space-x-2">
+              <input type="checkbox" name="discipline" value="Civil" class="h-4 w-4 text-orange-600" {% if civil %}checked{% endif %}>
+              <span class="text-gray-800">Civil</span>
+            </label>
+            <label class="inline-flex items-center space-x-2">
+              <input type="checkbox" name="discipline" value="Architectural" class="h-4 w-4 text-orange-600" {% if arch %}checked{% endif %}>
+              <span class="text-gray-800">Architectural</span>
+            </label>
+            <label class="inline-flex items-center space-x-2">
+              <input type="checkbox" name="discipline" value="Mechanical" class="h-4 w-4 text-orange-600" {% if mech %}checked{% endif %}>
+              <span class="text-gray-800">Mechanical</span>
+            </label>
+            <label class="inline-flex items-center space-x-2">
+              <input type="checkbox" name="discipline" value="Electrical" class="h-4 w-4 text-orange-600" {% if elec %}checked{% endif %}>
+              <span class="text-gray-800">Electrical</span>
+            </label>
+            <label class="inline-flex items-center space-x-2">
+              <input id="discOthers" type="checkbox" name="discipline" value="Others" class="h-4 w-4 text-orange-600" {% if oth %}checked{% endif %}>
+              <span class="text-gray-800">Others</span>
+            </label>
+          </div>
+
+          <div id="discipline_others_wrap" class="{% if oth %}block{% else %}hidden{% endif %} mt-2">
+            <input type="text" name="discipline_others_specify" placeholder="Please specify"
+                   value="{{ oth if oth else '' }}"
+                   class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+          </div>
+        </section>
+
+        <!-- Technical -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Approved Method Statement No.</label>
+            <input name="method_statement_no" value="{{ wir.method_statement_no if wir else '' }}"
+              class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Approved I&amp;T Plan No.</label>
+            <input name="itp_no" value="{{ wir.itp_no if wir else '' }}"
+              class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+          </div>
+        </section>
+
+        <section>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Description of Works to be Inspected/Tested</label>
+          <textarea name="description_of_works" rows="4"
+            class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500">{{ wir.description_of_works if wir else '' }}</textarea>
+        </section>
+
+        <section>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Works Quantity</label>
+          <textarea name="works_quantity" rows="4"
+            class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500">{{ wir.works_quantity if wir else '' }}</textarea>
+        </section>
+
+      </fieldset>
+
+      <!-- Actions -->
+      <div class="flex justify-end gap-3 pt-2">
+        <a href="{{ url_for('ctr_requests') }}" class="px-4 py-2 rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-100">
+          Cancel
+        </a>
+
+        {% if locked_final %}
+          <button type="button" disabled
+            class="px-6 py-2 bg-gray-300 text-gray-600 rounded-md cursor-not-allowed">
+            Locked
+          </button>
+        {% else %}
+          <button type="submit" class="px-6 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition">
+            {% if wir %}Resubmit WIR{% else %}Submit WIR{% endif %}
+          </button>
+        {% endif %}
+      </div>
+    </form>
+  </main>
+
+  <footer class="bg-gray-800 text-white py-8 mt-12">
+    <div class="container mx-auto px-4 text-center text-gray-400 text-sm">
+      &copy; 2025 Dorsch Holding — HSE & Quality Management System. All rights reserved.
+    </div>
+  </footer>
+
+  <script>
+    // Toggle each attachment file input when its checkbox is toggled
+    document.addEventListener('change', function (e) {
+      const t = e.target;
+      if (t && t.matches('input[type="checkbox"][data-toggle]')) {
+        const targetSel = t.getAttribute('data-toggle');
+        const panel = document.querySelector(targetSel);
+        if (panel) panel.classList.toggle('hidden', !t.checked);
+      }
+      // Discipline "Others" text field
+      if (t && t.matches('#discOthers')) {
+        const wrap = document.getElementById('discipline_others_wrap');
+        if (wrap) wrap.classList.toggle('hidden', !t.checked);
+      }
+    });
+
+    // Initialize visibility on load
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('input[type="checkbox"][data-toggle]').forEach(cb => {
+        const targetSel = cb.getAttribute('data-toggle');
+        const panel = document.querySelector(targetSel);
+        if (panel) panel.classList.toggle('hidden', !cb.checked);
+      });
+      const discOthers = document.getElementById('discOthers');
+      const wrap = document.getElementById('discipline_others_wrap');
+      if (discOthers && wrap) wrap.classList.toggle('hidden', !discOthers.checked);
+    });
+
+      (function () {
+    const input = document.getElementById('photosInput');
+    const preview = document.getElementById('photosPreview');
+    if (!input || !preview) return;
+
+    input.addEventListener('change', () => {
+      preview.innerHTML = '';
+      const files = Array.from(input.files || []);
+      files.forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+
+        const card = document.createElement('div');
+        card.className = 'rounded border bg-white p-2';
+
+        const img = document.createElement('img');
+        img.className = 'w-full h-28 object-cover rounded';
+
+        const cap = document.createElement('div');
+        cap.className = 'mt-1 text-xs text-gray-600 truncate';
+        cap.textContent = file.name;
+
+        const reader = new FileReader();
+        reader.onload = e => img.src = e.target.result;
+        reader.readAsDataURL(file);
+
+        card.appendChild(img);
+        card.appendChild(cap);
+        preview.appendChild(card);
+      });
+    });
+  })();
+
+  </script>
+</body>
+</html>

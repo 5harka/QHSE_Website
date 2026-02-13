@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Consultant • HSE Observations</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center">
+        <img src="{{ url_for('static', path='img/logo.png') }}" class="h-12 mr-4" alt="Logo">
+        <h1 class="text-2xl font-bold text-gray-800">Consultant Portal</h1>
+      </div>
+      <nav>
+        <ul class="flex space-x-6">
+          <li><a href="{{ url_for('consultant_home') }}" class="text-gray-600 hover:text-blue-600">Home</a></li>
+          <li><a href="{{ url_for('con_hse_home') if 'con_hse_home' in request.app.url_path_for.__self__.routes_map else '/consultant/hse' }}" class="text-blue-600 font-medium">HSE</a></li>
+          <li><a href="{{ url_for('consultant_quality_home') }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>
+          <li><a href="{{ url_for('con_requests_index') if 'con_requests_index' in request.app.url_path_for.__self__.routes_map else '/consultant/requests' }}" class="text-gray-600 hover:text-blue-600">My Requests</a></li>
+          <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-grow container mx-auto px-4 py-10" data-aos="fade-up">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-3xl font-bold text-gray-800 mb-1">HSE Observation Records</h1>
+        <p class="text-gray-600 text-sm">Create, review, and close out HSE observations.</p>
+      </div>
+      <a href="{{ url_for('con_hse_observation_new') }}"
+         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm shadow">
+        <i data-feather="plus" class="w-4 h-4"></i> New Observation
+      </a>
+    </div>
+
+    {% set rows = rows or [] %}
+    {% if rows|length == 0 %}
+      <div class="bg-white rounded-xl shadow p-8 text-center text-gray-500">
+        No observations yet. <a class="text-blue-600" href="{{ url_for('con_hse_observation_new') }}">Create the first one</a>.
+      </div>
+    {% else %}
+      <div class="bg-white rounded-xl shadow overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Ref</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Project</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Cluster</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Date Raised</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Follow-up Status</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Action By</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Access</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Record Status</th>
+              <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Days Passed</th>
+              <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+              {% set x = r.item %}
+              {% set access_val = (r.access or x.access or 'PRIVATE') %}
+              {% set is_closed = ((x.status or '')|upper == 'CLOSED') or (x.closed_at is not none) %}
+              <tr class="border-t border-gray-100 hover:bg-gray-50 align-top">
+                <!-- Ref -->
+                <td class="px-4 py-3 whitespace-nowrap">{{ x.obs_ref or '—' }}</td>
+                <!-- Project -->
+                <td class="px-4 py-3 whitespace-nowrap">{{ x.project_name or '—' }}</td>
+                <!-- Cluster -->
+                <td class="px-4 py-3 whitespace-nowrap">{{ x.cluster or '—' }}</td>
+                <!-- Date Raised -->
+                <td class="px-4 py-3 whitespace-nowrap">{{ r.intake_date or '—' }}</td>
+
+                <!-- Follow-up Status with popover -->
+                <td class="px-4 py-3 whitespace-nowrap align-top">
+                  {% set comment = r.comment %}
+                  <div class="relative inline-block">
+                    <button type="button"
+                            class="inline-flex items-center px-2 py-1 text-xs rounded {{ r.fu_cls }} js-fu-pill"
+                            title="{{ comment|e }}"
+                            data-target="fu-comment-{{ x.id }}">
+                      {{ r.fu_label }}
+                      {% if comment %}
+                        <i data-feather="message-circle" class="w-3 h-3 ml-1 opacity-80"></i>
+                      {% endif %}
+                    </button>
+                    {% if comment %}
+                      <div id="fu-comment-{{ x.id }}"
+                           class="hidden absolute top-full left-0 mt-1 w-72 z-20 bg-white border border-gray-200 rounded-lg shadow-lg px-3 py-2 text-xs text-gray-700 whitespace-normal break-words">
+                        {{ comment }}
+                      </div>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Action By (from route-prepared r.action_by_name) -->
+                <td class="px-4 py-3 whitespace-nowrap">
+                  {{ r.action_by_name or '—' }}
+                </td>
+
+                <!-- Access -->
+                <td class="px-4 py-3 whitespace-nowrap">
+                  {% if access_val == 'PUBLIC' %}
+                    <span class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700">Public</span>
+                  {% else %}
+                    <span class="px-2 py-1 text-xs rounded bg-gray-200 text-gray-800">Private</span>
+                  {% endif %}
+                </td>
+
+                <!-- Record Status toggle (Open/Closed) -->
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <form method="post" action="{{ url_for('con_hse_observation_toggle', obs_id=x.id) }}">
+                    {% if is_closed %}
+                      <button class="px-2 py-1 text-xs rounded bg-gray-200 text-gray-800 border hover:bg-gray-300"
+                              title="Click to reopen and resume days count">
+                        Closed
+                      </button>
+                    {% else %}
+                      <button class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-200"
+                              title="Click to close and freeze days count">
+                        Open
+                      </button>
+                    {% endif %}
+                  </form>
+                </td>
+
+                <!-- Days Passed (frozen if closed_at set) -->
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  {{ r.days_passed if r.days_passed is not none else '—' }}
+                </td>
+
+                <!-- Actions -->
+                <td class="px-4 py-3 text-right">
+                  <div class="inline-flex gap-2">
+                    <a href="{{ url_for('con_hse_observation_detail', obs_id=x.id) }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-gray-50">
+                      <i data-feather="edit-3" class="w-4 h-4"></i> Edit
+                    </a>
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-right">
+  <div class="inline-flex gap-2">
+    <a href="{{ url_for('con_hse_observation_detail', obs_id=x.id) }}"
+       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-gray-50">
+      <i data-feather="edit-3" class="w-4 h-4"></i> Edit
+    </a>
+
+    <a href="{{ url_for('con_hse_observation_export', obs_id=x.id) }}"
+       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+      <i data-feather="download" class="w-4 h-4"></i> Export
+    </a>
+  </div>
+</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-800 text-white py-8 text-center">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE & Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>
+    AOS.init();
+    feather.replace();
+
+    // Comment popover logic
+    document.addEventListener("DOMContentLoaded", function () {
+      const pills = document.querySelectorAll(".js-fu-pill");
+      pills.forEach(function (pill) {
+        pill.addEventListener("click", function (event) {
+          event.stopPropagation();
+          const targetId = pill.getAttribute("data-target");
+          if (!targetId) return;
+          const el = document.getElementById(targetId);
+          if (!el) return;
+          document.querySelectorAll("[id^='fu-comment-']").forEach(function (other) {
+            if (other.id !== targetId) other.classList.add("hidden");
+          });
+          el.classList.toggle("hidden");
+        });
+      });
+      document.addEventListener("click", function () {
+        document.querySelectorAll("[id^='fu-comment-']").forEach(function (el) {
+          el.classList.add("hidden");
+        });
+      });
+    });
+  </script>
+</body>
+</html>

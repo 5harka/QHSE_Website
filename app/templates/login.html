@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center">
+  <form method="post" action="{{ url_for('login') }}" class="bg-white p-8 rounded-xl shadow w-full max-w-sm space-y-4">
+    <div class="text-center mb-2">
+      <img src="{{ url_for('static', path='img/logo.png') }}" class="h-10 mx-auto mb-2" alt="Logo">
+      <h1 class="text-2xl font-bold">Sign in</h1>
+    </div>
+    {% if error %}<div class="p-3 rounded bg-red-50 text-red-700 text-sm">{{ error }}</div>{% endif %}
+    <div>
+      <label class="block text-sm font-medium mb-1">Email</label>
+      <input name="email" type="email" required class="w-full border rounded px-3 py-2">
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Password</label>
+      <input name="password" type="password" required class="w-full border rounded px-3 py-2">
+    </div>
+    <button class="w-full bg-blue-600 text-white rounded py-2">Login</button>
+
+    <p class="text-center text-sm text-gray-600 pt-2">
+      Don’t have an account?
+      <a href="{{ url_for('register_page') }}" class="text-blue-600 hover:underline">
+        Create an account
+      </a>
+    </p>
+  </form>
+</body>
+</html>

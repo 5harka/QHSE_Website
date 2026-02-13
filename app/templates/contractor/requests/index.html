@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Requests • Dorsch Holding</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+
+  <header class="bg-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap gap-3 items-center justify-between">
+      <div class="flex items-center gap-3">
+        <a href="{{ url_for('ctr_home') }}"
+           class="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100">
+          ← Back to Home
+        </a>
+        <h1 class="text-2xl font-semibold text-gray-800">My Requests</h1>
+      </div>
+
+      <a href="{{ url_for('ctr_wir_new') }}"
+         class="px-4 py-2 rounded bg-orange-600 text-white hover:bg-orange-700">
+        + New WIR
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+
+    {% if request.query_params.get('success') == '1' %}
+    <div class="mb-6 rounded-lg border border-green-300 bg-green-50 text-green-800 px-4 py-3 flex items-start">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 mt-0.5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414L8.414 15l-4.121-4.121a1 1 0 111.414-1.414L8.414 12.172l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+      </svg>
+      <span>Saved successfully.</span>
+    </div>
+    {% endif %}
+
+    <div class="mb-4 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+      <div class="text-sm text-gray-500">
+        Total: <span id="countTotal">{{ wirs|length }}</span>
+        request{{ (wirs|length != 1) and 's' or '' }}
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
+        <div class="inline-flex rounded-md bg-white border border-gray-300 overflow-hidden">
+          <button id="tabQuality" type="button"
+            class="px-4 py-2 text-sm font-medium bg-orange-600 text-white focus:outline-none">
+            Quality
+          </button>
+          <button id="tabHse" type="button"
+            class="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none">
+            HSE
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="searchInput" type="text" placeholder="Search by MIR / Project / Contractor"
+                 class="w-full sm:w-72 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500">
+          <select id="statusFilter"
+                  class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500">
+            <option value="">All statuses</option>
+            <option>Under Review</option>
+            <option>Comply & Resubmit</option>
+            <option>Approved</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUALITY TAB -->
+    <section id="qualitySection">
+      {% if wirs|length == 0 %}
+        <div class="bg-white rounded shadow p-8 text-center text-gray-600">
+          <p class="mb-4">No WIRs yet.</p>
+          <a href="{{ url_for('ctr_wir_new') }}"
+             class="inline-flex px-4 py-2 rounded bg-orange-600 text-white hover:bg-orange-700">
+            Submit your first WIR
+          </a>
+        </div>
+      {% else %}
+        <!-- allow tooltip to overflow -->
+        <div class="bg-white rounded shadow overflow-x-auto overflow-y-visible">
+          <table class="min-w-full divide-y divide-gray-200" id="wirsTable">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Revision</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">WIR No</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Discipline</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Project</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Contractor</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Attachments</th>
+                <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Action</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-200" id="wirsBody">
+              {% for x in wirs %}
+                {% set st = x.status or 'Under Review' %}
+                {% set badge =
+                  'bg-yellow-100 text-yellow-800' if st in ['Under Review','Comply & Resubmit'] else
+                  ('bg-green-100 text-green-800' if st=='Approved' else
+                  ('bg-red-100 text-red-800' if st=='Rejected' else 'bg-gray-100 text-gray-700'))
+                %}
+
+                {% set pills = [] %}
+                {% if x.discipline_civil %}{% set _ = pills.append('Civil') %}{% endif %}
+                {% if x.discipline_mechanical %}{% set _ = pills.append('Mechanical') %}{% endif %}
+                {% if x.discipline_architectural %}{% set _ = pills.append('Architectural') %}{% endif %}
+                {% if x.discipline_electrical %}{% set _ = pills.append('Electrical') %}{% endif %}
+                {% set disc_txt = (pills|join(', ')) %}
+                {% if x.discipline_others %}{% set disc_txt = (disc_txt ~ ('; ' if disc_txt else '') ~ 'Others (' ~ x.discipline_others ~ ')') %}{% endif %}
+                {% if not disc_txt %}{% set disc_txt = '—' %}{% endif %}
+
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-2 text-sm text-gray-700">{{ x.revision_no or 0 }}</td>
+                  <td class="px-4 py-2 text-sm text-gray-900 font-medium">{{ x.mir_ser_no }}</td>
+                  <td class="px-4 py-2 text-sm text-gray-700">{{ disc_txt }}</td>
+                  <td class="px-4 py-2 text-sm text-gray-700">{{ x.project_name or '—' }}</td>
+                  <td class="px-4 py-2 text-sm text-gray-700">{{ x.contractor_name or '—' }}</td>
+                  <td class="px-4 py-2 text-sm text-gray-700">
+                    {{ x.date_submitted.strftime('%Y-%m-%d') if x.date_submitted else '—' }}
+                  </td>
+
+                  <!-- Status with hover tooltip -->
+                  <td class="px-4 py-2">
+                    {% set rc = (review_map.get(x.wir_id) if review_map is defined else {}) %}
+                    {% set tip = (rc.get('approval_comment') if rc else None) %}
+                    <span class="relative group inline-flex items-center">
+                      <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded {{ badge }}">
+                        {{ st }}
+                      </span>
+
+                      {% if tip %}
+                        <span class="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-80 -translate-x-1/2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-700 shadow-lg opacity-0 group-hover:opacity-100 transition">
+                          <span class="font-semibold text-gray-900">Approval Comment</span>
+                          <span class="block mt-1 whitespace-pre-line">{{ tip }}</span>
+                        </span>
+                      {% endif %}
+                    </span>
+                  </td>
+
+                  <td class="px-4 py-2 text-sm">
+                    {% if x.attachment_location or x.attachment_checklist or x.attachment_surveyor
+                          or x.attachment_shop_drawing or x.attachment_test_reports or x.attachment_others %}
+                      <div class="flex flex-wrap gap-2">
+                        {% if x.attachment_location %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ x.attachment_location }}">Location</a>{% endif %}
+                        {% if x.attachment_checklist %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ x.attachment_checklist }}">Checklist</a>{% endif %}
+                        {% if x.attachment_surveyor %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ x.attachment_surveyor }}">Surveyor</a>{% endif %}
+                        {% if x.attachment_shop_drawing %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ x.attachment_shop_drawing }}">Shop Drawing</a>{% endif %}
+                        {% if x.attachment_test_reports %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ x.attachment_test_reports }}">Test Report</a>{% endif %}
+                        {% if x.attachment_others %}<a class="text-orange-600 hover:underline" target="_blank" href="{{ x.attachment_others }}">Others</a>{% endif %}
+                      </div>
+                    {% else %}
+                      <span class="text-gray-400">—</span>
+                    {% endif %}
+                  </td>
+
+                  <td class="px-4 py-2 text-right">
+                    {% if st == 'Comply & Resubmit' %}
+                      <a href="{{ url_for('ctr_wir_edit', wir_id=x.wir_id) }}"
+                         class="inline-flex items-center px-3 py-1.5 rounded bg-orange-600 text-white hover:bg-orange-700 text-sm">
+                        Resubmit
+                      </a>
+                    {% else %}
+                      <a href="{{ url_for('ctr_wir_edit', wir_id=x.wir_id) }}"
+                         class="inline-flex items-center px-3 py-1.5 rounded border hover:bg-gray-50 text-sm">
+                        View
+                      </a>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- HSE TAB (unchanged) -->
+    <section id="hseSection" class="hidden">
+      {% set hse_list = hse_requests|default([]) %}
+      {% if hse_list|length == 0 %}
+        <div class="bg-white rounded shadow p-8 text-center text-gray-600">
+          <p>No HSE requests yet.</p>
+        </div>
+      {% else %}
+        <div class="bg-white rounded shadow overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200" id="hseTable">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Reference</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Project</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200" id="hseBody">
+              {% for h in hse_list %}
+                {% set badge =
+                  'bg-yellow-100 text-yellow-800' if h.status == 'Open' else
+                  ('bg-green-100 text-green-800' if h.status == 'Closed' else 'bg-gray-100 text-gray-700')
+                %}
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-2 text-sm text-gray-700">{{ h.id }}</td>
+                  <td class="px-4 py-2 text-sm text-gray-900 font-medium">{{ h.obs_ref or '—' }}</td>
+                  <td class="px-4 py-2 text-sm text-gray-700">{{ h.project_name or '—' }}</td>
+                  <td class="px-4 py-2 text-sm text-gray-700">{{ h.location_visited or '—' }}</td>
+                  <td class="px-4 py-2 text-sm text-gray-700">{{ h.date_submitted.strftime('%Y-%m-%d') if h.date_submitted else '—' }}</td>
+                  <td class="px-4 py-2">
+                    <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded {{ badge }}">
+                      {{ h.status or 'Open' }}
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      const tabQuality = document.getElementById('tabQuality');
+      const tabHse = document.getElementById('tabHse');
+      const qualitySection = document.getElementById('qualitySection');
+      const hseSection = document.getElementById('hseSection');
+      const countTotal = document.getElementById('countTotal');
+
+      const q = document.getElementById('searchInput');
+      const f = document.getElementById('statusFilter');
+      const body = document.getElementById('wirsBody');
+      const rows = Array.from(body ? body.querySelectorAll('tr') : []);
+
+      function match(row, text, status) {
+        const cells = row.querySelectorAll('td');
+        const hay = [
+          cells[1]?.innerText || '', // WIR No
+          cells[2]?.innerText || '', // Discipline
+          cells[3]?.innerText || '', // Project
+          cells[4]?.innerText || '', // Contractor
+          cells[6]?.innerText || ''  // Status
+        ].join(' ').toLowerCase();
+
+        const okText = !text || hay.includes(text);
+        const okStatus = !status || (cells[6]?.innerText.trim() === status);
+        return okText && okStatus;
+      }
+
+      function applyFilter() {
+        const text = (q.value || '').toLowerCase().trim();
+        const status = (f.value || '').trim();
+        let visible = 0;
+
+        rows.forEach(row => {
+          const show = match(row, text, status);
+          row.style.display = show ? '' : 'none';
+          if (show) visible += 1;
+        });
+
+        if (countTotal && !qualitySection.classList.contains('hidden')) {
+          countTotal.textContent = visible.toString();
+        }
+      }
+
+      if (q) q.addEventListener('input', applyFilter);
+      if (f) f.addEventListener('change', applyFilter);
+
+      function activateQuality() {
+        tabQuality.classList.add('bg-orange-600', 'text-white');
+        tabQuality.classList.remove('text-gray-700');
+        tabHse.classList.remove('bg-orange-600', 'text-white');
+        tabHse.classList.add('text-gray-700');
+
+        qualitySection.classList.remove('hidden');
+        hseSection.classList.add('hidden');
+
+        if (countTotal) countTotal.textContent = '{{ wirs|length }}';
+      }
+
+      function activateHse() {
+        tabHse.classList.add('bg-orange-600', 'text-white');
+        tabHse.classList.remove('text-gray-700');
+        tabQuality.classList.remove('bg-orange-600', 'text-white');
+        tabQuality.classList.add('text-gray-700');
+
+        hseSection.classList.remove('hidden');
+        qualitySection.classList.add('hidden');
+
+        if (countTotal) countTotal.textContent = '{{ (hse_requests|default([]))|length }}';
+      }
+
+      if (tabQuality) tabQuality.addEventListener('click', activateQuality);
+      if (tabHse) tabHse.addEventListener('click', activateHse);
+
+      activateQuality();
+    })();
+  </script>
+</body>
+</html>

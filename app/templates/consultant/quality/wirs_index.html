@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Requested WIRs • Consultant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    function syncDisciplineOtherUI() {
+      const sel = document.getElementById('disciplineFilter');
+      const otherWrap = document.getElementById('disciplineOtherWrap');
+      const otherInput = document.getElementById('disciplineOtherInput');
+      if (!sel || !otherWrap) return;
+
+      const isOthers = sel.value === 'Others';
+      otherWrap.classList.toggle('hidden', !isOthers);
+      if (!isOthers && otherInput) otherInput.value = '';
+    }
+
+    function applyClientFilter() {
+      const q = (document.getElementById('qClient')?.value || '').toLowerCase().trim();
+      const statusPick = (document.getElementById('statusFilter')?.value || '').trim();
+      const discPick = (document.getElementById('disciplineFilter')?.value || '').trim();
+      const discOther = (document.getElementById('disciplineOtherInput')?.value || '').toLowerCase().trim();
+
+      const body = document.getElementById('wirsBody');
+      if (!body) return;
+
+      const rows = Array.from(body.querySelectorAll('tr'));
+      let visible = 0;
+
+      rows.forEach(tr => {
+        const hay = (tr.innerText || '').toLowerCase();
+
+        const discText = (tr.querySelector('.disciplineCell')?.innerText || '').toLowerCase();
+        const stText = (tr.querySelector('.statusCell')?.dataset?.status || tr.querySelector('.statusCell')?.innerText || '').trim();
+
+        const okSearch = !q || hay.includes(q);
+        const okStatus = !statusPick || stText === statusPick;
+
+        let okDisc = true;
+        if (discPick) {
+          if (discPick === 'Others') {
+            okDisc = discText.includes('others');
+            if (okDisc && discOther) okDisc = discText.includes(discOther);
+          } else {
+            okDisc = discText.includes(discPick.toLowerCase());
+          }
+        }
+
+        const show = okSearch && okStatus && okDisc;
+        tr.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+
+      const countSpan = document.getElementById('countSpan');
+      if (countSpan) countSpan.textContent = visible.toString();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const qClient = document.getElementById('qClient');
+      const status = document.getElementById('statusFilter');
+      const disc = document.getElementById('disciplineFilter');
+      const other = document.getElementById('disciplineOtherInput');
+
+      if (qClient) qClient.addEventListener('input', applyClientFilter);
+      if (status) status.addEventListener('change', applyClientFilter);
+
+      if (disc) {
+        disc.addEventListener('change', () => {
+          syncDisciplineOtherUI();
+          applyClientFilter();
+          if (disc.value === 'Others' && other) other.focus();
+        });
+      }
+
+      if (other) other.addEventListener('input', applyClientFilter);
+
+      syncDisciplineOtherUI();
+      applyClientFilter();
+    });
+  </script>
+</head>
+
+<body class="bg-gray-50 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="bg-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap gap-3 items-center justify-between">
+      <div class="flex items-center gap-3">
+        <a href="{{ url_for('consultant_home') }}"
+           class="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100">
+          ← Back to Home
+        </a>
+        <h1 class="text-2xl font-semibold text-gray-800">Requested WIRs</h1>
+      </div>
+      <a href="{{ url_for('consultant_quality_home') }}"
+         class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">
+        Quality Home
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+
+    <!-- Count + single search + instant filters -->
+    <div class="mb-4 flex flex-col gap-3">
+      <div class="text-sm text-gray-500">
+        Total: <span id="countSpan">{{ wirs|length }}</span>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+        <div class="flex flex-col sm:flex-row gap-3 w-full">
+          <input id="qClient" type="text" placeholder="Search MIR / Project / Contractor / Discipline…"
+                 class="w-full sm:w-96 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+          <!-- Business Status (NOT record open/closed) -->
+          <select id="statusFilter"
+                  class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All statuses</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Comply & Resubmit">Comply &amp; Resubmit</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+
+          <select id="disciplineFilter"
+                  class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All disciplines</option>
+            <option value="Civil">Civil</option>
+            <option value="Architectural">Architectural</option>
+            <option value="Mechanical">Mechanical</option>
+            <option value="Electrical">Electrical</option>
+            <option value="Others">Others</option>
+          </select>
+        </div>
+
+        <div id="disciplineOtherWrap" class="hidden w-full sm:w-auto">
+          <input id="disciplineOtherInput" type="text" placeholder="Search ‘Others’ discipline…"
+                 class="w-full sm:w-72 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+    </div>
+
+    {% if wirs|length == 0 %}
+      <div class="bg-white rounded shadow p-8 text-center text-gray-600">
+        No WIRs available.
+      </div>
+    {% else %}
+      <div class="bg-white rounded shadow overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200" id="wirsTable">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Revision</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">WIR No</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Discipline</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Project</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Contractor</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Days Passed</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Record Status</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+              <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase"><center>Action</center></th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-gray-200" id="wirsBody">
+            {% for x in wirs %}
+
+              {% set is_closed = (x.is_closed or false) %}
+              {% set record_state = 'CLOSED' if is_closed else 'OPEN' %}
+
+              {% set raw_st = x.status or 'Under Review' %}
+              {% set st = 'Under Review' if raw_st in ['Closed', 'CLOSED'] else raw_st %}
+              {% set status_badge = (
+                'bg-yellow-100 text-yellow-800' if st in ['Under Review', 'Comply & Resubmit'] else
+                'bg-green-100 text-green-800'  if st == 'Approved' else
+                'bg-red-100 text-red-800'      if st == 'Rejected' else
+                'bg-gray-100 text-gray-700'
+              ) %}
+
+              {% set record_badge = (
+                'bg-gray-200 text-gray-800' if is_closed else
+                'bg-emerald-100 text-emerald-800'
+              ) %}
+
+              {% set pills = [] %}
+              {% if x.discipline_civil %}{% set _ = pills.append('Civil') %}{% endif %}
+              {% if x.discipline_architectural %}{% set _ = pills.append('Architectural') %}{% endif %}
+              {% if x.discipline_mechanical %}{% set _ = pills.append('Mechanical') %}{% endif %}
+              {% if x.discipline_electrical %}{% set _ = pills.append('Electrical') %}{% endif %}
+
+              {% set disc_txt = (pills|join(', ')) %}
+              {% if x.discipline_others %}
+                {% set disc_txt = (disc_txt ~ ('; ' if disc_txt else '') ~ 'Others (' ~ x.discipline_others ~ ')') %}
+              {% endif %}
+              {% if not disc_txt %}
+                {% set disc_txt = '—' %}
+              {% endif %}
+
+              {% set days = x.elapsed_days if x.elapsed_days is not none else 0 %}
+
+              {# Days Passed color rules:
+                 0-2: green, 3: yellow, 4-5: red, >5: red #}
+              {% set days_badge = (
+                'bg-emerald-100 text-emerald-800' if days <= 2 else
+                'bg-yellow-100 text-yellow-800'   if days == 3 else
+                'bg-red-100 text-red-800'
+              ) %}
+
+              <tr class="hover:bg-gray-50 {% if is_closed %}opacity-90{% endif %}">
+                <td class="px-4 py-2 text-sm text-gray-700">{{ x.revision_no or 0 }}</td>
+                <td class="px-4 py-2 text-sm font-medium text-gray-900">{{ x.mir_ser_no }}</td>
+
+                <td class="px-4 py-2 text-sm text-gray-700 disciplineCell">{{ disc_txt }}</td>
+
+                <td class="px-4 py-2 text-sm text-gray-700">{{ x.project_name or '—' }}</td>
+                <td class="px-4 py-2 text-sm text-gray-700">{{ x.contractor_name or '—' }}</td>
+                <td class="px-4 py-2 text-sm text-gray-700">
+                  {{ x.date_submitted.strftime('%Y-%m-%d') if x.date_submitted else '—' }}
+                </td>
+
+                <td class="px-4 py-2 text-sm">
+                  {% if is_closed %}
+                    <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded bg-gray-100 text-gray-700">—</span>
+                  {% else %}
+                    <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded {{ days_badge }}">
+                      {{ days }}
+                    </span>
+                  {% endif %}
+                </td>
+
+                <td class="px-4 py-2">
+                  <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded {{ record_badge }}">
+                    {{ record_state }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-2 statusCell" data-status="{{ st }}">
+                  <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded {{ status_badge }}">
+                    {{ st }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-2 text-right">
+  <div class="inline-flex gap-2">
+    <a href="{{ url_for('con_wir_review_get', wir_id=x.wir_id) }}"
+       class="inline-flex items-center px-3 py-1.5 rounded border hover:bg-gray-50 text-sm">
+      Review
+    </a>
+
+    <a href="{{ url_for('con_wir_history', wir_id=x.wir_id) }}"
+       class="inline-flex items-center px-3 py-1.5 rounded border hover:bg-gray-50 text-sm">
+      History
+    </a>
+  </div>
+</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+
+        </table>
+      </div>
+    {% endif %}
+  </main>
+
+  <footer class="bg-gray-800 text-white py-8 text-center">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE & Quality Management System. All rights reserved.</p>
+  </footer>
+</body>
+</html>

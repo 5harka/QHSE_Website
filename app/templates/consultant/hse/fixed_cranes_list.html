@@ -1,0 +1,378 @@
+{# app/templates/consultant/hse/fixed_cranes_list.html #}
+
+{% set consultant_items = consultant_rows if consultant_rows is defined and consultant_rows is not none else rows or [] %}
+{% set contractor_items = contractor_rows if contractor_rows is defined and contractor_rows is not none else [] %}
+{% set is_contractor = (role is defined and role == 'contractor') %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>{% if is_contractor %}Contractor • Fixed Cranes{% else %}Consultant • Fixed Cranes{% endif %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  {% if role == "consultant" %}
+    {% include "partials/_header_consultant.html" %}
+  {% else %}
+    {% include "partials/_header_contractor.html" %}
+  {% endif %}
+
+  <main class="flex-grow container mx-auto px-4 py-10 space-y-10">
+    <div class="flex items-center justify-between mb-2">
+      <div>
+        <h1 class="text-3xl font-bold text-gray-800 mb-1">Fixed Cranes Inspection Checklists</h1>
+        <p class="text-gray-600 text-sm">Create, review, track and export fixed cranes inspection checklists.</p>
+      </div>
+      <a href="{% if is_contractor %}{{ url_for('ctr_fixed_crane_new') }}{% else %}{{ url_for('con_fixed_crane_new') }}{% endif %}"
+         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm shadow">
+        <i data-feather="plus" class="w-4 h-4"></i> New Checklist
+      </a>
+    </div>
+
+    {% if (consultant_items|length == 0) and (contractor_items|length == 0) %}
+      <div class="bg-white rounded-xl shadow p-8 text-center text-gray-500">
+        No fixed cranes checklists yet.
+        <a href="{% if is_contractor %}{{ url_for('ctr_fixed_crane_new') }}{% else %}{{ url_for('con_fixed_crane_new') }}{% endif %}" class="text-blue-600">
+          Create the first one
+        </a>.
+      </div>
+    {% else %}
+
+      {% macro status_pill(r, pill_id) %}
+        {% set raw_status = (r.approval_status or r.status or 'UNDER_REVIEW')|upper %}
+        {% if raw_status == 'APPROVED' %}
+          {% set status_label = 'Approved' %}
+          {% set status_cls = 'bg-green-100 text-green-700' %}
+        {% elif raw_status == 'APPROVED_WITH_COMMENTS' %}
+          {% set status_label = 'Approved with comments' %}
+          {% set status_cls = 'bg-blue-100 text-blue-700' %}
+        {% elif raw_status == 'RESUBMIT_WITH_COMMENTS' %}
+          {% set status_label = 'Resubmit with comments' %}
+          {% set status_cls = 'bg-amber-100 text-amber-700' %}
+        {% elif raw_status == 'REJECTED' %}
+          {% set status_label = 'Rejected' %}
+          {% set status_cls = 'bg-red-100 text-red-700' %}
+        {% else %}
+          {% set status_label = 'Under review' %}
+          {% set status_cls = 'bg-gray-100 text-gray-700' %}
+        {% endif %}
+
+        {% set comment = r.approval_comments or '' %}
+
+        <div class="relative inline-block">
+          <button type="button"
+                  class="inline-flex items-center px-2 py-1 text-xs rounded {{ status_cls }} js-fc-status"
+                  data-target="{{ pill_id }}"
+                  title="{{ comment|e }}">
+            {{ status_label }}
+            {% if comment %}
+              <i data-feather="message-circle" class="w-3 h-3 ml-1 opacity-80"></i>
+            {% endif %}
+          </button>
+          {% if comment %}
+          <div id="{{ pill_id }}"
+               class="hidden absolute top-full left-0 mt-1 w-72 z-20 bg-white border border-gray-200 rounded-lg shadow-lg px-3 py-2 text-xs text-gray-700">
+            {{ comment }}
+          </div>
+          {% endif %}
+        </div>
+      {% endmacro %}
+
+      {# =========================
+         CONSULTANT VIEW (2 tables)
+         ========================= #}
+      {% if not is_contractor %}
+
+        {% if consultant_items|length > 0 %}
+        <div class="bg-white rounded-xl shadow overflow-x-auto">
+          <div class="px-4 pt-4 pb-2 border-b border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800">Consultant Checklists</h2>
+            <p class="text-xs text-gray-500">Your own checklists (Public/Private, Open/Closed).</p>
+          </div>
+          <table class="min-w-full text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Site</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Operator</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Inspection Date</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Approval</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Access</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Record</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Action by</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Intake Date</th>
+                <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Days Passed</th>
+                <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in consultant_items %}
+              {% set r = row.record %}
+              {% set access_val = (row.access if row.access is defined and row.access else (r.access or 'PUBLIC'))|upper %}
+              {% set rec_status = (row.record_status if row.record_status is defined and row.record_status else (r.record_status or 'OPEN'))|upper %}
+              {% set pill_id = "fc-status-cons-" ~ r.id %}
+
+              <tr class="border-t border-gray-100 hover:bg-gray-50 align-top">
+                <td class="px-4 py-3 whitespace-nowrap">{{ r.site or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ r.operator or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.inspection_date or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ status_pill(r, pill_id) }}</td>
+
+                <td class="px-4 py-3 whitespace-nowrap">
+                  {% if access_val == 'PUBLIC' %}
+                    <span class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700">Public</span>
+                  {% else %}
+                    <span class="px-2 py-1 text-xs rounded bg-gray-200 text-gray-800">Private</span>
+                  {% endif %}
+                </td>
+
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <form method="post" action="{{ url_for('con_fixed_crane_toggle', rec_id=r.id) }}">
+                    {% if rec_status == 'CLOSED' or r.is_closed %}
+                      <button class="px-2 py-1 text-xs rounded bg-gray-200 text-gray-800 border hover:bg-gray-300"
+                              title="Click to reopen and resume days count">Closed</button>
+                    {% else %}
+                      <button class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-200"
+                              title="Click to close and freeze days count">Open</button>
+                    {% endif %}
+                  </form>
+                </td>
+
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.action_by_name or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.intake_date or '—' }}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">{{ row.days_passed if row.days_passed is not none else '—' }}</td>
+
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <div class="inline-flex gap-2">
+                    <a href="{{ url_for('con_fixed_crane_detail', rec_id=r.id) }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-gray-50">
+                      <i data-feather="edit-3" class="w-4 h-4"></i> Edit
+                    </a>
+                    <a href="{{ url_for('con_fixed_crane_export', rec_id=r.id) }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                      <i data-feather="download" class="w-4 h-4"></i> Export
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+
+        {% if contractor_items|length > 0 %}
+        <div class="bg-white rounded-xl shadow overflow-x-auto">
+          <div class="px-4 pt-4 pb-2 border-b border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800">Contractor Checklists</h2>
+            <p class="text-xs text-gray-500">Public checklists submitted by contractors.</p>
+          </div>
+          <table class="min-w-full text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Site</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Operator</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Inspection Date</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Approval</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Record</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Action by</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Intake Date</th>
+                <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Days Passed</th>
+                <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in contractor_items %}
+              {% set r = row.record %}
+              {% set rec_status = (row.record_status if row.record_status is defined and row.record_status else (r.record_status or 'OPEN'))|upper %}
+              {% set pill_id = "fc-status-ctr-" ~ r.id %}
+
+              <tr class="border-t border-gray-100 hover:bg-gray-50 align-top">
+                <td class="px-4 py-3 whitespace-nowrap">{{ r.site or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ r.operator or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.inspection_date or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ status_pill(r, pill_id) }}</td>
+
+                {# ✅ YOUR REQUIREMENT:
+                   Use con_fixed_crane_toggle for Contractor table "Record" as well #}
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <form method="post" action="{{ url_for('con_fixed_crane_toggle', rec_id=r.id) }}">
+                    {% if rec_status == 'CLOSED' or r.is_closed %}
+                      <button class="px-2 py-1 text-xs rounded bg-gray-200 text-gray-800 border hover:bg-gray-300"
+                              title="Click to reopen and resume days count">Closed</button>
+                    {% else %}
+                      <button class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-200"
+                              title="Click to close and freeze days count">Open</button>
+                    {% endif %}
+                  </form>
+                </td>
+
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.action_by_name or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.intake_date or '—' }}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">{{ row.days_passed if row.days_passed is not none else '—' }}</td>
+
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <div class="inline-flex gap-2">
+                    <a href="{{ url_for('con_fixed_crane_detail', rec_id=r.id) }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-gray-50">
+                      <i data-feather="eye" class="w-4 h-4"></i> View
+                    </a>
+                    <a href="{{ url_for('con_fixed_crane_export', rec_id=r.id) }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                      <i data-feather="download" class="w-4 h-4"></i> Export
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+
+      {# =========================
+         CONTRACTOR VIEW (2 tables)
+         ========================= #}
+      {% else %}
+
+        {% if contractor_items|length > 0 %}
+        <div class="bg-white rounded-xl shadow overflow-x-auto">
+          <div class="px-4 pt-4 pb-2 border-b border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800">My Contractor Records</h2>
+            <p class="text-xs text-gray-500">Your submitted records (Public only).</p>
+          </div>
+          <table class="min-w-full text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Site</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Operator</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Inspection Date</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Approval</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Action by</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Intake Date</th>
+                <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Days Passed</th>
+                <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in contractor_items %}
+              {% set r = row.record %}
+              {% set pill_id = "fc-status-my-" ~ r.id %}
+              <tr class="border-t border-gray-100 hover:bg-gray-50 align-top">
+                <td class="px-4 py-3 whitespace-nowrap">{{ r.site or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ r.operator or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.inspection_date or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ status_pill(r, pill_id) }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.action_by_name or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.intake_date or '—' }}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">{{ row.days_passed if row.days_passed is not none else '—' }}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <div class="inline-flex gap-2">
+                    <a href="{{ url_for('ctr_fixed_crane_detail', rec_id=r.id) }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-gray-50">
+                      <i data-feather="edit-3" class="w-4 h-4"></i> Edit
+                    </a>
+                    <a href="{{ url_for('ctr_fixed_crane_export', rec_id=r.id) }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                      <i data-feather="download" class="w-4 h-4"></i> Export
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+
+        {% if consultant_items|length > 0 %}
+        <div class="bg-white rounded-xl shadow overflow-x-auto">
+          <div class="px-4 pt-4 pb-2 border-b border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800">Consultant Public Records</h2>
+            <p class="text-xs text-gray-500">View-only (Public).</p>
+          </div>
+          <table class="min-w-full text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Site</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Operator</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Inspection Date</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Approval</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Action by</th>
+                <th class="px-4 py-3 text-left text-gray-600 font-medium whitespace-nowrap">Intake Date</th>
+                <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Days Passed</th>
+                <th class="px-4 py-3 text-right text-gray-600 font-medium whitespace-nowrap">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in consultant_items %}
+              {% set r = row.record %}
+              {% set pill_id = "fc-status-cons-public-" ~ r.id %}
+              <tr class="border-t border-gray-100 hover:bg-gray-50 align-top">
+                <td class="px-4 py-3 whitespace-nowrap">{{ r.site or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ r.operator or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.inspection_date or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ status_pill(r, pill_id) }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.action_by_name or '—' }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ row.intake_date or '—' }}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">{{ row.days_passed if row.days_passed is not none else '—' }}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <div class="inline-flex gap-2">
+                    <a href="{{ url_for('ctr_fixed_crane_detail', rec_id=r.id) }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-gray-50">
+                      <i data-feather="eye" class="w-4 h-4"></i> View
+                    </a>
+                    <a href="{{ url_for('ctr_fixed_crane_export', rec_id=r.id) }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                      <i data-feather="download" class="w-4 h-4"></i> Export
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+
+      {% endif %}
+
+    {% endif %}
+  </main>
+
+  <footer class="bg-gray-800 text-white py-8 text-center">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE &amp; Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>
+    feather.replace();
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const pills = document.querySelectorAll(".js-fc-status");
+      pills.forEach(function (pill) {
+        pill.addEventListener("click", function (event) {
+          event.stopPropagation();
+          const targetId = pill.getAttribute("data-target");
+          if (!targetId) return;
+          const el = document.getElementById(targetId);
+          if (!el) return;
+
+          document.querySelectorAll("[id^='fc-status-']").forEach(function (other) {
+            if (other.id !== targetId) other.classList.add("hidden");
+          });
+
+          el.classList.toggle("hidden");
+        });
+      });
+
+      document.addEventListener("click", function () {
+        document.querySelectorAll("[id^='fc-status-']").forEach(function (el) {
+          el.classList.add("hidden");
+        });
+      });
+    });
+  </script>
+</body>
+</html>

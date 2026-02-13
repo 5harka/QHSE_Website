@@ -1,0 +1,918 @@
+{% set role = role if role is defined and role else 'consultant' %}
+{% set is_contractor = (role == 'contractor') %}
+{% set R = record %}
+{% set read_only = (read_only if read_only is defined else False) %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>
+    {% if is_contractor %}
+      Contractor • Construction Project Checklist
+    {% else %}
+      Consultant • Construction Project Checklist
+    {% endif %}
+  </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Tailwind / AOS / Feather -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+  <style>
+    .sig-canvas {
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      border-radius: 0.5rem;
+      touch-action: none;
+    }
+    .score-radio input[type="radio"] { width: 1.1rem; height: 1.1rem; }
+  </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  {# ================= HEADER (use your partials) ================= #}
+  {% if role == "consultant" %}
+    {% include "partials/_header_consultant.html" %}
+  {% else %}
+    {% include "partials/_header_contractor.html" %}
+  {% endif %}
+
+  {# ================= MACRO: YES/NO/NA row ================= #}
+  {% macro yna_row(name, idx, text, value) -%}
+    <tr class="hover:bg-gray-50 align-top">
+      <td class="px-3 py-2 text-gray-700 font-medium w-10">{{ idx }}</td>
+      <td class="px-3 py-2 text-gray-800">{{ text }}</td>
+      <td class="px-3 py-2 text-center w-20 score-radio">
+        <input type="radio" name="{{ name }}" value="YES"
+               {% if value == 'YES' %}checked{% endif %}
+               {% if read_only %}disabled{% endif %} />
+      </td>
+      <td class="px-3 py-2 text-center w-20 score-radio">
+        <input type="radio" name="{{ name }}" value="NO"
+               {% if value == 'NO' %}checked{% endif %}
+               {% if read_only %}disabled{% endif %} />
+      </td>
+      <td class="px-3 py-2 text-center w-20 score-radio">
+        <input type="radio" name="{{ name }}" value="NA"
+               {% if value == 'NA' %}checked{% endif %}
+               {% if read_only %}disabled{% endif %} />
+      </td>
+    </tr>
+  {%- endmacro %}
+
+  {# ================= FORM START ================= #}
+  <form
+    method="post"
+    enctype="multipart/form-data"
+    action="
+      {% if is_contractor %}
+        {% if R %}{{ url_for('ctr_cpc_update', rec_id=R.id) }}{% else %}{{ url_for('ctr_cpc_create') }}{% endif %}
+      {% else %}
+        {% if R %}{{ url_for('con_cpc_update', rec_id=R.id) }}{% else %}{{ url_for('con_cpc_create') }}{% endif %}
+      {% endif %}
+    "
+    class="flex-grow"
+  >
+    <main class="container mx-auto px-4 py-10 space-y-8" data-aos="fade-up">
+      <!-- Page title -->
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-800 mb-1">
+            Construction Project Checklist
+          </h1>
+          <p class="text-gray-600 text-sm">
+            Record HSE observations for construction projects across safety, housekeeping, scaffolds, vehicles, and more.
+          </p>
+        </div>
+
+        <a href="{% if is_contractor %}{{ url_for('ctr_cpc_index') }}{% else %}{{ url_for('con_cpc_index') }}{% endif %}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">
+          <i data-feather="arrow-left" class="w-4 h-4"></i>
+          Back to list
+        </a>
+      </div>
+
+      <!-- General information -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="info" class="w-5 h-5 text-blue-600"></i>
+          General Information
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Sector / القطاع</label>
+            <input type="text" name="sector"
+                   value="{{ R.sector if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">WDS’s / CBU’s – خدمات المياه/الوحدة</label>
+            <input type="text" name="wds_cbu"
+                   value="{{ R.wds_cbu if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Site / اسم المشروع</label>
+            <input type="text" name="site"
+                   value="{{ R.site if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Supervision / الجهة المشرفة</label>
+            <input type="text" name="supervision"
+                   value="{{ R.supervision if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Contractor / اسم المقاول</label>
+            <input type="text" name="contractor"
+                   value="{{ R.contractor if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Address / العنوان</label>
+            <input type="text" name="address"
+                   value="{{ R.address if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Crew Total / عدد العاملين</label>
+            <input type="text" name="crew_total"
+                   value="{{ R.crew_total if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Date / التاريخ</label>
+            <input type="date" name="checklist_date"
+                   value="{% if R and R.checklist_date %}{{ R.checklist_date }}{% endif %}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ✅ PHOTO SECTION (BSC-style) -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="image" class="w-5 h-5 text-indigo-600"></i>
+          Photos
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Before -->
+          <div class="border rounded-xl p-4 bg-gray-50">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-semibold text-gray-800">Before Photo</h3>
+              <span class="text-xs text-gray-500">الصورة قبل</span>
+            </div>
+
+            {% if not read_only %}
+              <input type="file" name="before_photo" accept="image/*"
+                     class="block w-full text-sm text-gray-700 mb-3"
+                     onchange="previewPhoto(event,'beforePreview')" />
+            {% endif %}
+
+            <div class="mb-3">
+              {% if R and R.before_photo_path %}
+                <img id="beforePreview"
+                     src="{% if is_contractor %}{{ url_for('ctr_cpc_photo', rec_id=R.id, which='before') }}{% else %}{{ url_for('con_cpc_photo', rec_id=R.id, which='before') }}{% endif %}"
+                     class="w-full max-h-64 object-contain rounded-lg border bg-white"
+                     alt="Before photo" />
+              {% else %}
+                <img id="beforePreview"
+                     class="w-full max-h-64 object-contain rounded-lg border bg-white hidden"
+                     alt="Before preview" />
+              {% endif %}
+            </div>
+
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Comment</label>
+            <textarea name="before_photo_comment" rows="3"
+                      class="w-full border rounded-lg px-3 py-2 text-sm"
+                      {% if read_only %}disabled{% endif %}>{{ R.before_photo_comment if R and R.before_photo_comment else '' }}</textarea>
+          </div>
+
+          <!-- After -->
+          <div class="border rounded-xl p-4 bg-gray-50">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-semibold text-gray-800">After Photo</h3>
+              <span class="text-xs text-gray-500">الصورة بعد</span>
+            </div>
+
+            {% if not read_only %}
+              <input type="file" name="after_photo" accept="image/*"
+                     class="block w-full text-sm text-gray-700 mb-3"
+                     onchange="previewPhoto(event,'afterPreview')" />
+            {% endif %}
+
+            <div class="mb-3">
+              {% if R and R.after_photo_path %}
+                <img id="afterPreview"
+                     src="{% if is_contractor %}{{ url_for('ctr_cpc_photo', rec_id=R.id, which='after') }}{% else %}{{ url_for('con_cpc_photo', rec_id=R.id, which='after') }}{% endif %}"
+                     class="w-full max-h-64 object-contain rounded-lg border bg-white"
+                     alt="After photo" />
+              {% else %}
+                <img id="afterPreview"
+                     class="w-full max-h-64 object-contain rounded-lg border bg-white hidden"
+                     alt="After preview" />
+              {% endif %}
+            </div>
+
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Comment</label>
+            <textarea name="after_photo_comment" rows="3"
+                      class="w-full border rounded-lg px-3 py-2 text-sm"
+                      {% if read_only %}disabled{% endif %}>{{ R.after_photo_comment if R and R.after_photo_comment else '' }}</textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- General Requirements -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="map" class="w-5 h-5 text-blue-600"></i>
+          General Requirements
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('gr1', 1, 'Are there safety labels and warnings on site?', R.gr1 if R else None) }}
+              {{ yna_row('gr2', 2, 'Is there a first aid kit on site?', R.gr2 if R else None) }}
+              {{ yna_row('gr3', 3, 'Does the site have emergency phone numbers?', R.gr3 if R else None) }}
+              {{ yna_row('gr4', 4, "Have workers' Passageways been defined?", R.gr4 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Housekeeping -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="broom" class="w-5 h-5 text-amber-600"></i>
+          Housekeeping
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('hk1', 1, 'Is the site organized and clean in general?', R.hk1 if R else None) }}
+              {{ yna_row('hk2', 2, 'Is construction waste being disposed daily?', R.hk2 if R else None) }}
+              {{ yna_row('hk3', 3, 'Is the shoring system suitable for the soil type?', R.hk3 if R else None) }}
+              {{ yna_row('hk4', 4, 'Are there procedures for the disposal of hazardous substances?', R.hk4 if R else None) }}
+              {{ yna_row('hk5', 5, 'Are the Passageways clean?', R.hk5 if R else None) }}
+              {{ yna_row('hk6', 6, 'Is there an adequate lighting?', R.hk6 if R else None) }}
+              {{ yna_row('hk7', 7, 'Are waste transport containers being provided and used?', R.hk7 if R else None) }}
+              {{ yna_row('hk8', 8, 'Is there a potable water?', R.hk8 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Safety Requirements -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="shield" class="w-5 h-5 text-red-600"></i>
+          Safety Requirements
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('sr1', 1, 'Are exposed holes covered?', R.sr1 if R else None) }}
+              {{ yna_row('sr2', 2, 'Is the equipment secured?', R.sr2 if R else None) }}
+              {{ yna_row('sr3', 3, 'Is there warning lights near the danger areas?', R.sr3 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Fire Protection -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="flame" class="w-5 h-5 text-orange-600"></i>
+          Fire Protection
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('fp1', 1, 'Is there sufficient number and appropriate types of fire extinguishers on site?', R.fp1 if R else None) }}
+              {{ yna_row('fp2', 2, 'Have workers been trained to use firefighting methods?', R.fp2 if R else None) }}
+              {{ yna_row('fp3', 3, 'Are fire extinguishers checked regularly?', R.fp3 if R else None) }}
+              {{ yna_row('fp4', 4, 'Are there evacuation plans in case of fire?', R.fp4 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Flammable Substances -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="zap" class="w-5 h-5 text-yellow-500"></i>
+          Flammable Substances
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('fs1', 1, 'Are the empty containers of flammable materials and liquids being disposed of?', R.fs1 if R else None) }}
+              {{ yna_row('fs2', 2, 'Are flammable materials and liquids placed in authorized containers only?', R.fs2 if R else None) }}
+              {{ yna_row('fs3', 3, 'Are flammable materials and liquids stored in the appropriate places?', R.fs3 if R else None) }}
+              {{ yna_row('fs4', 4, 'Are the flammable materials being appropriately marked?', R.fs4 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Electrical Safety -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="activity" class="w-5 h-5 text-purple-600"></i>
+          Electrical Safety
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('es1', 1, 'Are electricity boxes being covered?', R.es1 if R else None) }}
+              {{ yna_row('es2', 2, 'Are electrical equipment properly stored and organized?', R.es2 if R else None) }}
+              {{ yna_row('es3', 3, 'Are electrical equipment and tools being maintained?', R.es3 if R else None) }}
+              {{ yna_row('es4', 4, 'Are there maintenance records?', R.es4 if R else None) }}
+              {{ yna_row('es5', 5, 'Is electrical equipment properly being grounded?', R.es5 if R else None) }}
+              {{ yna_row('es6', 6, 'Are invalid equipment marked until repaired or replaced?', R.es6 if R else None) }}
+              {{ yna_row('es7', 7, 'Are electrical equipment used by trained and authorized staff?', R.es7 if R else None) }}
+              {{ yna_row('es8', 8, 'Does the site have warning and electrical safety signs?', R.es8 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PPEs -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="user-check" class="w-5 h-5 text-emerald-600"></i>
+          Personal Protective Equipment (PPE)
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('ppe1', 1, 'Are PPE suitable for potential risks?', R.ppe1 if R else None) }}
+              {{ yna_row('ppe2', 2, 'Have workers been trained to use personal protective tasks?', R.ppe2 if R else None) }}
+              {{ yna_row('ppe3', 3, 'Are personal protective equipment checked before and after use?', R.ppe3 if R else None) }}
+              {{ yna_row('ppe4', 4, 'Is fall protection provided?', R.ppe4 if R else None) }}
+              {{ yna_row('ppe5', 5, 'Is head protection provided?', R.ppe5 if R else None) }}
+              {{ yna_row('ppe6', 6, 'Is face protection provided?', R.ppe6 if R else None) }}
+              {{ yna_row('ppe7', 7, 'Were the means of protecting hands and feet provided?', R.ppe7 if R else None) }}
+              {{ yna_row('ppe8', 8, 'Are protective masks provided?', R.ppe8 if R else None) }}
+              {{ yna_row('ppe9', 9, 'Is PPE cleaned and stored well?', R.ppe9 if R else None) }}
+              {{ yna_row('ppe10', 10, 'Are employees committed to wearing PPE regularly?', R.ppe10 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Hand Tools -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="tool" class="w-5 h-5 text-gray-700"></i>
+          Hand Tools
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('ht1', 1, 'Are the appropriate tools bring used for work?', R.ht1 if R else None) }}
+              {{ yna_row('ht2', 2, 'Are hand tools being checked before use?', R.ht2 if R else None) }}
+              {{ yna_row('ht3', 3, 'Are hand tools stored properly?', R.ht3 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Ladders -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="layers" class="w-5 h-5 text-indigo-600"></i>
+          Ladders
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('ld1', 1, 'Are the stairs checked and kept in good condition?', R.ld1 if R else None) }}
+              {{ yna_row('ld2', 2, 'Are the appropriate stairs used for each task?', R.ld2 if R else None) }}
+              {{ yna_row('ld3', 3, 'Are stairs secured from slipping or falling?', R.ld3 if R else None) }}
+              {{ yna_row('ld4', 4, 'Do stairs extend one meter above the work surface?', R.ld4 if R else None) }}
+              {{ yna_row('ld5', 5, 'Are stairs compliant to the specifications and safe?', R.ld5 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Scaffolds -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="grid" class="w-5 h-5 text-teal-600"></i>
+          Scaffolds
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('sc1', 1, 'Are scaffolds installed correctly?', R.sc1 if R else None) }}
+              {{ yna_row('sc2', 2, 'Are the connectors used flawless and meet safety requirements?', R.sc2 if R else None) }}
+              {{ yna_row('sc3', 3, 'Are scaffolding set up on a fixed floor?', R.sc3 if R else None) }}
+              {{ yna_row('sc4', 4, 'Are workers save from the risk of falling?', R.sc4 if R else None) }}
+              {{ yna_row('sc5', 5, 'Have workers been protected from the risk of material fall?', R.sc5 if R else None) }}
+              {{ yna_row('sc6', 6, 'Are safety ropes in good condition?', R.sc6 if R else None) }}
+              {{ yna_row('sc7', 7, 'Are the safety belts in good condition?', R.sc7 if R else None) }}
+              {{ yna_row('sc8', 8, 'Are scaffolds equipped with protection railings?', R.sc8 if R else None) }}
+              {{ yna_row('sc9', 9, 'Are scaffolding installed from safe materials?', R.sc9 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Heavy Vehicles -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="truck" class="w-5 h-5 text-sky-600"></i>
+          Heavy Vehicles
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('hv1', 1, 'Are heavy equipment inspected and maintained?', R.hv1 if R else None) }}
+              {{ yna_row('hv2', 2, 'Is heavy equipment equipped with audio alarms?', R.hv2 if R else None) }}
+              {{ yna_row('hv3', 3, 'Do the lights, ballasts and warning signals of the equipment work well?', R.hv3 if R else None) }}
+              {{ yna_row('hv4', 4, 'Is the equipment placed in a safe place when not in use?', R.hv4 if R else None) }}
+              {{ yna_row('hv5', 5, 'Do heavy equipment contain flash warning lights?', R.hv5 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Hoists & Cranes -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="corner-up-right" class="w-5 h-5 text-rose-600"></i>
+          Hoists & Cranes
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('hc1', 1, 'Are hoists and cranes checked regularly?', R.hc1 if R else None) }}
+              {{ yna_row('hc2', 2, 'Are hoists and cranes operated by authorized persons?', R.hc2 if R else None) }}
+              {{ yna_row('hc3', 3, 'Do operators test hoists and cranes daily before use?', R.hc3 if R else None) }}
+              {{ yna_row('hc4', 4, 'Is a load test done?', R.hc4 if R else None) }}
+              {{ yna_row('hc5', 5, 'Are hoists and cranes equipped with audiovisual alarms?', R.hc5 if R else None) }}
+              {{ yna_row('hc6', 6, 'Are hoists and cranes equipped with a signboard for loads?', R.hc6 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Welding & Cutting -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="zap-off" class="w-5 h-5 text-orange-700"></i>
+          Welding & Cutting
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-10">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-20">NA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('wc1', 1, 'Are the welders and cutters qualified?', R.wc1 if R else None) }}
+              {{ yna_row('wc2', 2, 'Are welding cylinders and equipment properly stored?', R.wc2 if R else None) }}
+              {{ yna_row('wc3', 3, 'Is personal protective equipment used?', R.wc3 if R else None) }}
+              {{ yna_row('wc4', 4, 'Are there fire extinguishers near workplaces?', R.wc4 if R else None) }}
+              {{ yna_row('wc5', 5, 'Is a "Hot Permit to work" made before starting?', R.wc5 if R else None) }}
+              {{ yna_row('wc6', 6, 'Is the welding equipment grounded?', R.wc6 if R else None) }}
+              {{ yna_row('wc7', 7, 'Is the workplace checked for hazardous materials before starting?', R.wc7 if R else None) }}
+              {{ yna_row('wc8', 8, 'Is there a proper ventilation in the workplace?', R.wc8 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Sign-off -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="clipboard" class="w-5 h-5 text-gray-800"></i>
+          Sign-off
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Inspector -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-semibold text-gray-800">Inspector / القائم بالتفتيش</h3>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Name / الاسم</label>
+              <input type="text" name="inspector_name"
+                     value="{{ R.inspector_name if R else '' }}"
+                     {% if read_only %}disabled{% endif %}
+                     class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Title / المسمى الوظيفي</label>
+              <input type="text" name="inspector_title"
+                     value="{{ R.inspector_title if R else '' }}"
+                     {% if read_only %}disabled{% endif %}
+                     class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Date / التاريخ</label>
+              <input type="date" name="inspector_date"
+                     value="{% if R and R.inspector_date %}{{ R.inspector_date }}{% endif %}"
+                     {% if read_only %}disabled{% endif %}
+                     class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+          </div>
+
+          <!-- Site Responsible -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-semibold text-gray-800">Site Responsible / مسؤول الموقع</h3>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Name / الاسم</label>
+              <input type="text" name="site_resp_name"
+                     value="{{ R.site_resp_name if R else '' }}"
+                     {% if read_only %}disabled{% endif %}
+                     class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Title / المسمى الوظيفي</label>
+              <input type="text" name="site_resp_title"
+                     value="{{ R.site_resp_title if R else '' }}"
+                     {% if read_only %}disabled{% endif %}
+                     class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Date / التاريخ</label>
+              <input type="date" name="site_resp_date"
+                     value="{% if R and R.site_resp_date %}{{ R.site_resp_date }}{% endif %}"
+                     {% if read_only %}disabled{% endif %}
+                     class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {% if not is_contractor %}
+      <!-- Consultant / HSSE Approval -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-semibold mb-4">
+          Consultant / HSSE Approval
+          <span class="text-gray-500 text-xs">/ اعتماد الاستشاري / السلامة</span>
+        </h2>
+
+        {% set st = (R.approval_status if R and R.approval_status else (R.status if R and R.status else 'UNDER_REVIEW')) %}
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Status radios -->
+          <div>
+            <label class="block text-sm text-gray-600 mb-2">Status / الحالة</label>
+            <div class="grid grid-cols-1 gap-2 text-sm">
+              <label class="inline-flex items-center gap-2">
+                <input type="radio" name="approval_status" value="APPROVED"
+                       {% if st == 'APPROVED' %}checked{% endif %}
+                       {% if read_only %}disabled{% endif %}>
+                <span>Approved</span>
+              </label>
+
+              <label class="inline-flex items-center gap-2">
+                <input type="radio" name="approval_status" value="APPROVED_WITH_COMMENTS"
+                       {% if st == 'APPROVED_WITH_COMMENTS' %}checked{% endif %}
+                       {% if read_only %}disabled{% endif %}>
+                <span>Approved with comments</span>
+              </label>
+
+              <label class="inline-flex items-center gap-2">
+                <input type="radio" name="approval_status" value="RESUBMIT_WITH_COMMENTS"
+                       {% if st == 'RESUBMIT_WITH_COMMENTS' %}checked{% endif %}
+                       {% if read_only %}disabled{% endif %}>
+                <span>Resubmit with comments</span>
+              </label>
+
+              <label class="inline-flex items-center gap-2">
+                <input type="radio" name="approval_status" value="REJECTED"
+                       {% if st == 'REJECTED' %}checked{% endif %}
+                       {% if read_only %}disabled{% endif %}>
+                <span>Rejected</span>
+              </label>
+
+              <label class="inline-flex items-center gap-2">
+                <input type="radio" name="approval_status" value="UNDER_REVIEW"
+                       {% if st == 'UNDER_REVIEW' %}checked{% endif %}
+                       {% if read_only %}disabled{% endif %}>
+                <span>Under review</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Comments -->
+          <div class="md:col-span-2">
+            <label class="block text-sm text-gray-600 mb-1">Comments / الملاحظات</label>
+            <textarea name="approval_comments"
+                      rows="3"
+                      class="w-full border rounded-lg px-3 py-2 text-sm"
+                      {% if read_only %}disabled{% endif %}>{{ R.approval_comments if R and R.approval_comments else '' }}</textarea>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Name / الاسم</label>
+            <input name="approval_name"
+                   value="{% if R and R.approval_name %}{{ R.approval_name }}{% elif user and user.name %}{{ user.name }}{% else %}{% endif %}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Date / التاريخ</label>
+            <input type="date" name="approval_date"
+                   value="{{ R.approval_date if R and R.approval_date else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm text-gray-600 mb-2">Signature / التوقيع</label>
+            <canvas id="approvalSig" class="sig-canvas w-full h-28"></canvas>
+            <div class="mt-2 flex items-center gap-3">
+              <button type="button" data-target="approvalSig"
+                      class="sig-clear px-3 py-1.5 border rounded text-sm"
+                      {% if read_only %}disabled{% endif %}>
+                Clear
+              </button>
+              <span class="text-xs text-gray-500">Sign inside the box.</span>
+            </div>
+            <input type="hidden" name="approval_signature_data" id="approvalSigData"
+                   value="{{ R.approval_signature_data if R and R.approval_signature_data else '' }}">
+          </div>
+        </div>
+      </section>
+
+      <!-- Access -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-semibold mb-4">
+          Access
+          <span class="text-gray-500 text-xs">/ صلاحية العرض</span>
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm text-gray-600 mb-2">Visibility / خيار العرض</label>
+            <div class="grid grid-cols-1 gap-2 text-sm">
+              <label class="inline-flex items-center gap-2">
+                <input type="radio" name="access" value="PUBLIC"
+                       {% if not R or (R and (R.access or 'PUBLIC')=='PUBLIC') %}checked{% endif %}
+                       {% if read_only %}disabled{% endif %}>
+                <span>Public / عام</span>
+              </label>
+              <label class="inline-flex items-center gap-2">
+                <input type="radio" name="access" value="PRIVATE"
+                       {% if R and R.access=='PRIVATE' %}checked{% endif %}
+                       {% if read_only %}disabled{% endif %}>
+                <span>Private / خاص</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="md:col-span-2 text-sm text-gray-500">
+            Contractors will always be public. Consultants can mark checklists as Private to keep
+            them visible only to themselves.
+          </div>
+        </div>
+      </section>
+      {% endif %}
+    </main>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-3 container mx-auto px-4 pb-10">
+      <a href="{% if is_contractor %}{{ url_for('ctr_cpc_index') }}{% else %}{{ url_for('con_cpc_index') }}{% endif %}"
+         class="px-4 py-2 rounded-lg border bg-white text-sm">
+        Back
+      </a>
+      {% if not read_only %}
+        <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm">
+          Save
+        </button>
+      {% endif %}
+    </div>
+  </form>
+
+  <footer class="bg-gray-800 text-white py-8 text-center mt-auto">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE &amp; Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>
+    AOS.init();
+    feather.replace();
+
+    function previewPhoto(evt, imgId){
+      const file = evt.target.files && evt.target.files[0];
+      if(!file) return;
+      const img = document.getElementById(imgId);
+      if(!img) return;
+      img.src = URL.createObjectURL(file);
+      img.classList.remove('hidden');
+    }
+
+    function makePad(canvasId, hiddenId){
+      const canvas = document.getElementById(canvasId);
+      const hidden = document.getElementById(hiddenId);
+      if(!canvas || !hidden) return;
+
+      const ctx = canvas.getContext('2d');
+      let drawing = false, last = null;
+
+      function resize(){
+        const rect = canvas.getBoundingClientRect();
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        canvas.width = rect.width * ratio;
+        canvas.height = rect.height * ratio;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#111827';
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function pos(e){
+        const r = canvas.getBoundingClientRect();
+        if (e.touches && e.touches[0]) {
+          return { x: e.touches[0].clientX - r.left, y: e.touches[0].clientY - r.top };
+        }
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+
+      function start(e){ drawing = true; last = pos(e); e.preventDefault(); }
+      function move(e){
+        if (!drawing) return;
+        const p = pos(e);
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        last = p;
+        hidden.value = canvas.toDataURL('image/png');
+        e.preventDefault();
+      }
+      function end(e){ drawing = false; e.preventDefault(); }
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      canvas.addEventListener('mouseup', end);
+      canvas.addEventListener('mouseleave', end);
+      canvas.addEventListener('touchstart', start, {passive:false});
+      canvas.addEventListener('touchmove', move, {passive:false});
+      canvas.addEventListener('touchend', end, {passive:false});
+    }
+
+    {% if not is_contractor %}
+      makePad('approvalSig','approvalSigData');
+
+      document.querySelectorAll('.sig-clear').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const id = btn.getAttribute('data-target');
+          const canvas = document.getElementById(id);
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          let hidId = null;
+          if (id === 'approvalSig') hidId = 'approvalSigData';
+          const hidden = hidId ? document.getElementById(hidId) : null;
+          if (hidden) hidden.value='';
+        });
+      });
+    {% endif %}
+  </script>
+</body>
+</html>

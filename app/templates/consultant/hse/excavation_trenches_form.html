@@ -1,0 +1,639 @@
+{% set R = record %}
+{% set is_contractor = (role is defined and role == 'contractor') %}
+{# approval-only mode: consultant viewing a contractor record #}
+{% set is_contractor_record = (R and R.role and (R.role|string)|upper == 'CONTRACTOR') %}
+{% set approval_only = (not is_contractor) and is_contractor_record %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Excavation / Trenches Inspection • Checklist</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .sig-canvas{
+      border: 1px dashed #9ca3af;
+      background: #fff;
+      border-radius: 12px;
+      touch-action: none;
+      width: 100%;
+      height: 160px;
+      display:block;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+{% if role == "consultant" %}
+  {% include "partials/_header_consultant.html" %}
+{% else %}
+  {% include "partials/_header_contractor.html" %}
+{% endif %}
+
+<form method="post"
+      action="
+        {% if is_contractor %}
+          {% if R %}{{ url_for('ctr_excavation_update', rec_id=R.id) }}{% else %}{{ url_for('ctr_excavation_create') }}{% endif %}
+        {% else %}
+          {% if R %}{{ url_for('con_excavation_update', rec_id=R.id) }}{% else %}{{ url_for('con_excavation_create') }}{% endif %}
+        {% endif %}
+      "
+      class="flex-grow">
+
+  <main class="container mx-auto px-4 py-10 space-y-8">
+
+    <section>
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-800 mb-1">Excavation / Trenches Inspection Checklist</h1>
+          <p class="text-gray-600 text-sm">قائمة التحقق لموقع مشروع حفريات/خنادق</p>
+          {% if approval_only %}
+            <p class="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 inline-block px-3 py-1 rounded-lg">
+              Approval mode: checklist is read-only. Only approval fields can be edited.
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {# helper flags for disabling inputs #}
+    {% set dis = 'disabled' if approval_only else '' %}
+    {% set ro = 'readonly' if approval_only else '' %}
+
+    <!-- General -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">General Information / معلومات عامة</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Sector / القطاع</label>
+          <input name="sector" value="{{ R.sector if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">WDS’s / CBU’s / خدمات المياه/ الوحدة</label>
+          <input name="wds_cbu" value="{{ R.wds_cbu if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Project Name / اسم المشروع</label>
+          <input name="project_name" value="{{ R.project_name if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Supervision / الجهة المشرفة</label>
+          <input name="supervision" value="{{ R.supervision if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Contractor / المقاول</label>
+          <input name="contractor" value="{{ R.contractor if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Contract # (PO) / رقم العقد</label>
+          <input name="contract_no" value="{{ R.contract_no if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">City / المدينة</label>
+          <input name="city" value="{{ R.city if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">District / الحي</label>
+          <input name="district" value="{{ R.district if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Street / الشارع</label>
+          <input name="street" value="{{ R.street if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Line # / رقم الخط</label>
+          <input name="line_no" value="{{ R.line_no if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Trench # / رقم القطاع</label>
+          <input name="trench_no" value="{{ R.trench_no if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Trench Length / طول القطاع</label>
+          <input name="trench_length" value="{{ R.trench_length if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Trench Width / عمق الحفر</label>
+          <input name="trench_width" value="{{ R.trench_width if R else '' }}" {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+    </section>
+
+    {% set SECTIONS = [
+      ('Project Board / اللوحة التعريفية', [
+        ('q1',  'Is there a project board at the beginning and the end of trench site?', 'هل يوجد لوحة للمشروع في بداية ونهاية موقع الحفر؟'),
+        ('q2',  'Is the project board meet the specifications?', 'هل لوحة المشروع مطابقة للمواصفات؟'),
+        ('q3',  'Is the whole data on the project board?', 'هل بيانات اللوحة مكتملة؟'),
+        ('q4',  'Is the excavation permit included in the project board?', 'هل تم تضمين نموذج إذن الحفر للوحة المشروع؟'),
+      ]),
+      ('Site Safety requirements / متطلبات سلامة الموقع', [
+        ('q5',  'Is a soil test done in an approved manner?', 'هل تم عمل اختبار للتربة بطريقة معتمدة؟'),
+        ('q6',  'Does the contractor have an occupational safety and health officer on the site?', 'هل يتواجد بالموقع مسئول عن السلامة والصحة المهنية تابع للمقاول؟'),
+        ('q7',  "Is the contractor's safety officer qualified in terms of certificates and experience?", 'هل مسئول السلامة التابع للمقاول مؤهل من حيث الشهادات والخبرات؟'),
+        ('q8',  'Is there a light warning system (flash) in the used equipment on site?', 'هل يوجد نظام إنذار ضوئي (فلاش) في المعدات المتحركة بالموقع؟'),
+        ('q9',  'Are the used equipment and machinery on the site safe?', 'هل المعدات والآليات المستخدمة في العمل سليمة ولا تشكل خطورة؟'),
+        ('q10', 'Are heavy trucks and equipment within a safe distance from the trench at least 1.5 m?', 'هل المواد والمعدات الثقيلة على بعد آمن من خندق الحفر لا يقل عن 1.5 م؟'),
+        ('q11', 'Have the excavation outputs been placed at least 1 meter away from the trench?', 'هل تم وضع نواتج الحفر على بعد لا يقل عن 1 متر من الحفرية؟'),
+        ('q12', 'Are the excavation outputs transported away from the trench?', 'هل تم نقل نواتج الحفر بعيداً عن مكان الحفر؟'),
+        ('q13', 'The excavation left open for a long time without work?', 'هل التزم المقاول بعدم  ترك الحفرية مفتوحة لمدة طويلة بدون عمل؟'),
+        ('q14', 'Was the excavation backfilled and the situation re-asphalted?', 'هل تم ردم الحفرية وإعادة الوضع (سفلته) إلى ما كان عليه بعد إنهاء العمل؟'),
+        ('q15', 'Is the work waste removed after completion?', 'هل تم إزالة مخلفات العمل بعد الانتهاء منه؟'),
+        ('q16', 'Was a groundwater dewatering system established to prevent water from gathering under the trench?', 'هل تم توفير نظام نزح للمياه الجوفية ومنع تجمعها أسفل الحفرية؟'),
+        ('q17', 'Is dewatering done by the correct technical way as indicated in the excavation regulations?', 'هل يتم نزح المياه بالطريقة الفنية الصحيحة والموضحة بلائحة الحفريات؟'),
+        ('q18', 'Does the site have an emergency plan?', 'هل يتوفر بالموقع خطة للتعامل مع الحالات الطارئة؟'),
+        ('q19', 'Is there a first aid kit on site?', 'هل يوجد بالموقع حقيبة اسعافات أولية؟'),
+      ]),
+      ('Shoring System / نظام التدعيم', [
+        ('q20', 'Is a suitable shoring system for trench sides provided and applied according to specifications?', 'هل تم توفير وتطبيق نظام تدعيم مناسب لجوانب الحفر حسب المواصفات؟'),
+        ('q21', 'Do the materials used in the shoring system meet the specifications?', 'هل المواد المستخدمة في نظام التدعيم مطابقة المواصفات؟'),
+        ('q22', 'Are the materials used in the support system intact and in good condition (non-worn)?', 'هل المواد المستخدمة في نظام التدعيم سليمة وبحالة جيدة (غير متهالكة)؟'),
+        ('q23', 'Do shoring supports or protective boxes extend to a height of 30 cm above the ground?', 'هل تمتد سواند الدعم أو صناديق الحماية حتى ارتفاع (30 سم) فوق سطح الأرض؟'),
+        ('q24', 'Are the trench sides intact and free of cracks and signs of collapse?', 'هل جوانب الحفر سليمة وخالية من التشققات وبوادر الانهيار؟'),
+        ('q25', 'Is the shoring method used in the excavation site according to the specifications?', 'هل طريقة التدعيم المستخدمة بموقع الحفرية وفقا المواصفات؟'),
+      ]),
+      ('Traffic Control / وسائل التحكم المروري', [
+        ('q26', 'Is there a traffic control scheme for the work site?', 'هل يوجد مخطط للتحكم المروري بموقع العمل؟'),
+        ('q27', 'Is there an early traffic warning zone?', 'هل توجد منطقة تحذير مبكر لحركة المرور؟'),
+        ('q28', 'Is there a banner holder on the job site?', 'هل يوجد حامل راية في موقع العمل؟'),
+        ('q29', 'Are there light warning (rotating flashes and shining arrows)?', 'هل يوجد أجهزة إنذار ضوئية (فلاشات دوارة وأسهم مضيئة)؟'),
+        ('q30', 'Are the warning and sign boards reflective and in accordance with the traffic control manual?', 'هل اللوحات التحذيرية والإرشادية عاكسة ومطابقة لما ورد في دليل التحكم المروري؟'),
+        ('q31', 'Is the work site been adequately covered with warning signs?', 'هل تم تغطية موقع العمل باللوحات التحذيرية والإرشادية بشكل كافي؟'),
+        ('q32', 'Is there night warning lighting on the site of the excavation?', 'هل يوجد إضاءة ليلية على موقع الحفرية؟'),
+        ('q33', 'Is the excavation site equipped with enough night warning lighting?', 'هل موقع الحفرية مجهز بالعدد الكافي من وسائل الإضاءة؟'),
+        ('q34', 'Are there plastic mesh and concrete barriers around the excavation?', 'هل يوجد حواجز خرسانية والشبك البلاستيكي حول الحفرية؟'),
+        ('q35', 'Are the concrete barriers on the site in good condition (not rickety)?', 'هل الحواجز الخرسانية الموجودة بموقع العمل بحالة جيدة (غير متهالكة)؟'),
+        ('q36', 'Is the distance between concrete barriers at the site not dangerous?', 'هل المسافة الموجودة بين الحواجز الخرسانية الموجودة بالموقع لا تشكل خطورة؟'),
+        ('q37', 'Does the quality of the plastic mesh meet the specifications?', 'هل نوعية الشبك البلاستيكي مطابقة للمواصفات؟'),
+        ('q38', 'Is the plastic mesh in good condition?', 'هل السياج (الشبك البلاستيكي) بحالة جيدة؟'),
+        ('q39', 'Are passages placed for cars to cross?', 'هل تم وضع جسور لعبور السيارات؟'),
+        ('q40', 'Are the passages accommodate to the specifications?', 'هل جسور عبور المركبات مطابقة للمواصفات؟'),
+      ]),
+      ('Heavy Equipment / المعدات والآليات الثقيلة', [
+        ('q41', 'Are heavy equipment inspected and maintained?', 'هل يتم عمل فحص وصيانة للمعدات الثقيلة؟'),
+        ('q42', 'Are heavy equipment equipped with audio and visual alarms?', 'هل تم تزويد المعدات الثقيلة بوسائل إنذار سمعية وضوئية؟'),
+        ('q43', 'Do the lights, ballasts and warning signals of the equipment work well?', 'هل أضواء وكوابح وإشارات تحذير المعدات تعمل بشكل جيد؟'),
+        ('q44', 'Is the equipment placed in a safe place when not in use?', 'هل توضع المعدات في مكان آمن عندما لا يتم استخدامها؟'),
+      ]),
+      ('Protection and safety requirements / متطلبات الحماية والسلامة', [
+        ('q45', 'Do site staff and supervisors wear personal protective equipment (such as helmet, safety shoes, and reflective vest, etc.) related to site risk?', 'هل يرتدي العاملين والمشرفين بالموقع أدوات الحماية الشخصية (مثل خوذة وحذاء السلامة ، بدلة العمل، وستره عاكسة) وغيرها بما يتناسب مع الضرر المحتمل بموقع العمل؟'),
+        ('q46', 'Are there stairs to go down and out of the excavation?', 'هل يوجد سلالم للنزول والخروج من الحفرية؟'),
+        ('q47', 'Are the stairs used to go down and up safe and accommodate to the specifications?', 'هل السلالم المستخدمة في النزول والصعود آمنة ومطابقة للمواصفات؟'),
+        ('q48', 'Are stairs placed so that the horizontal distance between them and the workers does not exceed 8 meters?', 'هل السلالم موضوعة بحيث لا تزيد المسافة الأفقية بينها وبين العاملين عن 8 متر؟'),
+        ('q49', 'Do stairs extend at least 1 meter above the ground?', 'هل تمتد السلالم فوق سطح الأرض بما لا يقل عن 1 متر؟'),
+        ('q50', 'Are there pedestrian crossings at least 50 cm wide?', 'هل يوجد بالموقع ممرات (جسور) لعبور المشاة لا يقل عرض الواحد منها عن 50سم؟'),
+        ('q51', 'Are the pedestrian crossings accommodate to specifications and equipped with handrails to protect it from falling?', 'هل الممرات (الجسور) مطابقة للمواصفات ومزودة بدرابزين للحماية من السقوط؟'),
+        ('q52', 'Do the pedestrian crossings after the excavation extend 60 cm in both directions?', 'هل تمتد الممرات (الجسور) بعد الحفرية لمسافة 60 سم في كلا الاتجاهين؟'),
+        ('q53', 'Are the pedestrian crossings on site enough?', 'هل الممرات (الجسور) بالموقع بالعدد الكافي؟'),
+      ]),
+    ] %}
+
+    <!-- Questions -->
+    {% for section_title, questions in SECTIONS %}
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-semibold mb-4">{{ section_title }}</h2>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left w-3/5">Requirement / المتطلبات</th>
+                <th class="px-3 py-2 text-center">YES</th>
+                <th class="px-3 py-2 text-center">NO</th>
+                <th class="px-3 py-2 text-center">NA</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for field, en, ar in questions %}
+                {% set val = R|attr(field) if R else None %}
+                <tr class="border-t">
+                  <td class="px-3 py-2">
+                    <p class="font-medium">{{ field|replace('q','') }}) {{ en }}</p>
+                    <p class="text-xs text-gray-500" dir="rtl">{{ ar }}</p>
+                  </td>
+
+                  <td class="px-3 py-2 text-center">
+                    <input type="radio" name="{{ field }}" value="YES"
+                           {% if val == 'YES' %}checked{% endif %} {{ dis }} />
+                  </td>
+                  <td class="px-3 py-2 text-center">
+                    <input type="radio" name="{{ field }}" value="NO"
+                           {% if val == 'NO' %}checked{% endif %} {{ dis }} />
+                  </td>
+                  <td class="px-3 py-2 text-center">
+                    <input type="radio" name="{{ field }}" value="NA"
+                           {% if val == 'NA' %}checked{% endif %} {{ dis }} />
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endfor %}
+
+    <!-- Remarks -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-3">Remarks / الملاحظات</h2>
+      <textarea name="remarks" rows="4" {{ ro }}
+                class="w-full border rounded-lg px-3 py-2 text-sm">{{ R.remarks if R and R.remarks else '' }}</textarea>
+    </section>
+
+    <!-- Sign-off -->
+    <section class="bg-white rounded-xl shadow p-6 space-y-6">
+      <h2 class="text-lg font-semibold">Sign-off / التوقيع</h2>
+
+      <!-- Inspector -->
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Inspector Name</label>
+          <input name="inspector_name"
+                 value="{{ R.inspector_name if R else (user.name if user else '') }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Inspector Title</label>
+          <input name="inspector_title" value="{{ R.inspector_title if R else '' }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input type="date" name="inspector_date"
+                 value="{{ R.inspector_date if R and R.inspector_date else '' }}"
+                 {{ dis }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Day</label>
+          <input name="inspector_day" value="{{ R.inspector_day if R else '' }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Time</label>
+          <input name="inspector_time" value="{{ R.inspector_time if R else '' }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Contractor PM -->
+      <div class="border-t pt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Contractor PM Name</label>
+          <input name="contractor_pm_name" value="{{ R.contractor_pm_name if R else '' }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Title</label>
+          <input name="contractor_pm_title" value="{{ R.contractor_pm_title if R else '' }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input type="date" name="contractor_pm_date"
+                 value="{{ R.contractor_pm_date if R and R.contractor_pm_date else '' }}"
+                 {{ dis }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Consultant PM -->
+      <div class="border-t pt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Consultant PM Name</label>
+          <input name="consultant_pm_name" value="{{ R.consultant_pm_name if R else '' }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Title</label>
+          <input name="consultant_pm_title" value="{{ R.consultant_pm_title if R else '' }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input type="date" name="consultant_pm_date"
+                 value="{{ R.consultant_pm_date if R and R.consultant_pm_date else '' }}"
+                 {{ dis }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- NWC PM -->
+      <div class="border-t pt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">NWC PM Name</label>
+          <input name="nwc_pm_name" value="{{ R.nwc_pm_name if R else '' }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Title</label>
+          <input name="nwc_pm_title" value="{{ R.nwc_pm_title if R else '' }}"
+                 {{ ro }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input type="date" name="nwc_pm_date"
+                 value="{{ R.nwc_pm_date if R and R.nwc_pm_date else '' }}"
+                 {{ dis }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+    </section>
+
+    {% if not is_contractor %}
+    <!-- Consultant / HSSE Approval (CMSC-style) -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        Consultant / HSSE Approval
+        <span class="text-gray-500 text-xs">/ اعتماد الاستشاري / السلامة</span>
+      </h2>
+
+      {% set st = (R.approval_status if R and R.approval_status else 'UNDER_REVIEW')|upper %}
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Status / الحالة</label>
+          <div class="grid gap-2 text-sm">
+            <label class="inline-flex items-center gap-2">
+              <input type="radio" name="approval_status" value="APPROVED" {% if st == 'APPROVED' %}checked{% endif %}>
+              <span>Approved</span>
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="radio" name="approval_status" value="APPROVED_WITH_COMMENTS" {% if st == 'APPROVED_WITH_COMMENTS' %}checked{% endif %}>
+              <span>Approved with comments</span>
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="radio" name="approval_status" value="RESUBMIT_WITH_COMMENTS" {% if st == 'RESUBMIT_WITH_COMMENTS' %}checked{% endif %}>
+              <span>Resubmit with comments</span>
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="radio" name="approval_status" value="REJECTED" {% if st == 'REJECTED' %}checked{% endif %}>
+              <span>Rejected</span>
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="radio" name="approval_status" value="UNDER_REVIEW" {% if st == 'UNDER_REVIEW' %}checked{% endif %}>
+              <span>Under review</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Comments / الملاحظات</label>
+          <textarea name="approval_comments" rows="3"
+                    class="w-full border rounded-lg px-3 py-2 text-sm">{{ R.approval_comments if R and R.approval_comments else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Name / الاسم</label>
+          <input name="approval_name"
+                 value="{% if R and R.approval_name %}{{ R.approval_name }}{% elif user and user.name %}{{ user.name }}{% endif %}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date / التاريخ</label>
+          <input type="date" name="approval_date"
+                 value="{{ R.approval_date if R and R.approval_date else '' }}"
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Signature / التوقيع</label>
+
+          <canvas id="sigPad" class="sig-canvas"></canvas>
+
+          <div class="flex gap-2 mt-3">
+            <button type="button" id="sigClear"
+                    class="px-3 py-1.5 text-sm rounded border bg-white hover:bg-gray-50">
+              Clear
+            </button>
+
+            <button type="button" id="sigSave"
+                    class="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700">
+              Save signature
+            </button>
+
+            {% if R and R.approval_signature_data %}
+              <span class="text-xs text-emerald-700 self-center">Saved</span>
+            {% endif %}
+          </div>
+
+          <input type="hidden"
+                 name="approval_signature_data"
+                 id="approval_signature_data"
+                 value="{{ R.approval_signature_data if R and R.approval_signature_data else '' }}">
+
+          {% if R and R.approval_signature_data %}
+            <p class="text-xs text-gray-500 mt-2">Current saved signature preview:</p>
+            <img id="sigPreview"
+                 src="{{ R.approval_signature_data }}"
+                 class="mt-2 max-h-28 border rounded-lg bg-white"
+                 alt="Signature preview">
+          {% else %}
+            <img id="sigPreview" class="hidden mt-2 max-h-28 border rounded-lg bg-white" alt="Signature preview">
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <!-- Access (only consultant) -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        Access <span class="text-gray-500 text-xs">/ صلاحية العرض</span>
+      </h2>
+
+      {% set access_val = (R.access if R and R.access else 'PUBLIC')|upper %}
+      <div class="flex flex-wrap items-center gap-6 text-sm">
+        <label class="inline-flex items-center gap-2">
+          <input type="radio" name="access" value="PUBLIC" {% if access_val == 'PUBLIC' %}checked{% endif %}>
+          <span>Public</span>
+        </label>
+
+        <label class="inline-flex items-center gap-2">
+          <input type="radio" name="access" value="PRIVATE" {% if access_val == 'PRIVATE' %}checked{% endif %}>
+          <span>Private</span>
+        </label>
+
+        <p class="text-xs text-gray-500">
+          Public: visible to all consultants. Private: only visible to the creator.
+        </p>
+      </div>
+    </section>
+    {% endif %}
+
+    <div class="flex justify-end gap-3">
+      <a href="{% if is_contractor %}{{ url_for('ctr_excavation_index') }}{% else %}{{ url_for('con_excavation_index') }}{% endif %}"
+         class="px-4 py-2 rounded-lg border bg-white text-sm hover:bg-gray-50">
+        Back
+      </a>
+
+      <button type="submit"
+              class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">
+        Save
+      </button>
+    </div>
+
+  </main>
+</form>
+
+<footer class="bg-gray-800 text-white py-8 text-center">
+  <p class="text-gray-400 text-sm">&copy; 2025 HSE &amp; Quality Management System. All rights reserved.</p>
+</footer>
+
+{% if not is_contractor %}
+<script>
+  (function () {
+    const canvas = document.getElementById("sigPad");
+    const hidden = document.getElementById("approval_signature_data");
+    const preview = document.getElementById("sigPreview");
+    const btnClear = document.getElementById("sigClear");
+    const btnSave = document.getElementById("sigSave");
+
+    if (!canvas || !hidden || !btnClear || !btnSave) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let drawing = false;
+
+    function setPen() {
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#111827";
+    }
+
+    function resizeCanvas() {
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = canvas.getBoundingClientRect();
+
+      const tmp = document.createElement("canvas");
+      tmp.width = canvas.width;
+      tmp.height = canvas.height;
+      const tctx = tmp.getContext("2d");
+      if (tctx) tctx.drawImage(canvas, 0, 0);
+
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(ratio, ratio);
+      setPen();
+
+      ctx.drawImage(tmp, 0, 0, rect.width, rect.height);
+    }
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function start(e) {
+      drawing = true;
+      canvas.setPointerCapture(e.pointerId);
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      e.preventDefault();
+    }
+
+    function move(e) {
+      if (!drawing) return;
+      const p = getPos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      e.preventDefault();
+    }
+
+    function end(e) {
+      drawing = false;
+      e.preventDefault();
+    }
+
+    canvas.style.touchAction = "none";
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    canvas.addEventListener("pointerdown", start);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+    canvas.addEventListener("pointerleave", end);
+
+    btnClear.addEventListener("click", function () {
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      hidden.value = "";
+      if (preview) preview.classList.add("hidden");
+    });
+
+    btnSave.addEventListener("click", function () {
+      const dataUrl = canvas.toDataURL("image/png");
+      hidden.value = dataUrl;
+      if (preview) {
+        preview.src = dataUrl;
+        preview.classList.remove("hidden");
+      }
+    });
+
+    if (hidden.value && hidden.value.startsWith("data:image")) {
+      const img = new Image();
+      img.onload = function () {
+        const rect = canvas.getBoundingClientRect();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        setPen();
+      };
+      img.src = hidden.value;
+    } else {
+      setPen();
+    }
+  })();
+</script>
+{% endif %}
+
+</body>
+</html>

@@ -1,0 +1,27 @@
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+  {% if role == "consultant" %}
+    <div>
+      <label class="block text-sm font-medium mb-1">Access</label>
+      <select name="access" class="border rounded px-2 py-1 w-full">
+        <option value="PUBLIC" {% if record and record.access == "PUBLIC" %}selected{% endif %}>Public</option>
+        <option value="PRIVATE" {% if record and record.access == "PRIVATE" %}selected{% endif %}>Private</option>
+      </select>
+    </div>
+  {% endif %}
+
+  <div>
+    <label class="block text-sm font-medium mb-1">Record Status</label>
+    <input type="text"
+           class="border rounded px-2 py-1 w-full bg-gray-100"
+           value="{{ record.record_status if record else 'OPEN' }}"
+           disabled>
+  </div>
+
+  <div>
+    <label class="block text-sm font-medium mb-1">Action By</label>
+    <input type="text"
+           class="border rounded px-2 py-1 w-full bg-gray-100"
+           value="{{ record.action_by or (user.name if user else '') or (user.email if user else '') }}"
+           disabled>
+  </div>
+</div>

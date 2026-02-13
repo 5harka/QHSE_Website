@@ -1,0 +1,597 @@
+{% set R = record %}
+{% set is_contractor = (role is defined and role == 'contractor') %}
+{% set read_only = (read_only is defined and read_only) %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>
+    {% if is_contractor %}
+      Contractor • Chlorine Building Checklist
+    {% else %}
+      Consultant • Chlorine Building Checklist
+    {% endif %}
+  </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- AOS -->
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css" />
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+</head>
+
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  {# ============== HEADER (shared partials) ============== #}
+  {% if is_contractor %}
+    {% include "partials/_header_contractor.html" %}
+  {% else %}
+    {% include "partials/_header_consultant.html" %}
+  {% endif %}
+
+  <main class="flex-grow container mx-auto px-4 py-10" data-aos="fade-up">
+
+    <!-- Title + back -->
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-3xl font-bold text-gray-800 mb-1">Chlorine Building Checklist</h1>
+        <p class="text-gray-600 text-sm">Fill in chlorine room, PPE and first aid checks for the selected site.</p>
+      </div>
+
+      <a href="{% if is_contractor %}{{ url_for('ctr_cbcl_index') }}{% else %}{{ url_for('con_cbcl_index') }}{% endif %}"
+         class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-sm hover:bg-gray-50">
+        <i data-feather="arrow-left" class="w-4 h-4"></i>
+        Back to list
+      </a>
+    </div>
+
+    <form
+  method="post"
+  enctype="multipart/form-data"
+  action="{% if R %}
+            {% if is_contractor %}{{ url_for('ctr_cbcl_update', rec_id=R.id) }}{% else %}{{ url_for('con_cbcl_update', rec_id=R.id) }}{% endif %}
+          {% else %}
+            {% if is_contractor %}{{ url_for('ctr_cbcl_create') }}{% else %}{{ url_for('con_cbcl_create') }}{% endif %}
+          {% endif %}"
+  class="space-y-8"
+>
+
+      <!-- General information -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="info" class="w-5 h-5 text-blue-600"></i>
+          General Information
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Sector</label>
+            <input type="text" name="sector"
+                   value="{{ R.sector if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700">WDS / CBU</label>
+            <input type="text" name="wds_cbu"
+                   value="{{ R.wds_cbu if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Site</label>
+            <input type="text" name="site"
+                   value="{{ R.site if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Supervision</label>
+            <input type="text" name="supervision"
+                   value="{{ R.supervision if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Operator</label>
+            <input type="text" name="operator"
+                   value="{{ R.operator if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Address</label>
+            <input type="text" name="address"
+                   value="{{ R.address if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Crew Total</label>
+            <input type="text" name="crew_total"
+                   value="{{ R.crew_total if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Date</label>
+            <input type="date" name="checklist_date"
+                   value="{% if R and R.checklist_date %}{{ R.checklist_date }}{% endif %}"
+                   {% if read_only %}disabled{% endif %}
+                   class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+          </div>
+        </div>
+      </section>
+
+      {% macro yna_row(name, idx, text, value) -%}
+      <tr class="hover:bg-gray-50 align-top">
+        <td class="px-3 py-2 text-gray-700 font-medium">{{ idx }}</td>
+        <td class="px-3 py-2 text-gray-800">{{ text }}</td>
+        <td class="px-3 py-2 text-center">
+          <input type="radio" name="{{ name }}" value="YES"
+                 {% if value == 'YES' %}checked{% endif %}
+                 {% if read_only %}disabled{% endif %}
+                 class="h-4 w-4 text-emerald-600 border-gray-300" />
+        </td>
+        <td class="px-3 py-2 text-center">
+          <input type="radio" name="{{ name }}" value="NO"
+                 {% if value == 'NO' %}checked{% endif %}
+                 {% if read_only %}disabled{% endif %}
+                 class="h-4 w-4 text-red-600 border-gray-300" />
+        </td>
+        <td class="px-3 py-2 text-center">
+          <input type="radio" name="{{ name }}" value="NA"
+                 {% if value == 'NA' %}checked{% endif %}
+                 {% if read_only %}disabled{% endif %}
+                 class="h-4 w-4 text-gray-400 border-gray-300" />
+        </td>
+      </tr>
+      {%- endmacro %}
+
+      <!-- Chlorine Room Items -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="droplet" class="w-5 h-5 text-teal-600"></i>
+          Chlorine Room Checks
+        </h2>
+        <p class="text-sm text-gray-600 mb-3">Select <strong>YES / NO / NA</strong> for each item below.</p>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-12">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-24">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-24">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-24">NA</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('i1', 1, 'Are the dealers with chlorine trained and qualified to handling of chlorine gas cylinders, and deal with it safely?', R.i1 if R else None) }}
+              {{ yna_row('i2', 2, 'Are the cylinders tied and fastened in a good way?', R.i2 if R else None) }}
+              {{ yna_row('i3', 3, 'Are empty containers marked with an “empty” sign?', R.i3 if R else None) }}
+              {{ yna_row('i4', 4, 'Are site is free from any sources of flame or heat?', R.i4 if R else None) }}
+              {{ yna_row('i5', 5, 'Is there a valve protection for the filled and empty cylinders?', R.i5 if R else None) }}
+              {{ yna_row('i6', 6, 'Is the chlorine cylinders inspected?', R.i6 if R else None) }}
+              {{ yna_row('i7', 7, 'Is a hydraulic crane used to lift, transport and store cylinders correctly and safely?', R.i7 if R else None) }}
+              {{ yna_row('i8', 8, 'Are the hydraulic cranes and buckets used in lifting containers in good condition?', R.i8 if R else None) }}
+              {{ yna_row('i9', 9, 'Are outside storage areas the free from waste, debris and flammable materials?', R.i9 if R else None) }}
+              {{ yna_row('i10', 10, 'Is the external storage area shaded to protect containers from sunlight?', R.i10 if R else None) }}
+              {{ yna_row('i11', 11, 'Are the storage areas dry and ventilated?', R.i11 if R else None) }}
+              {{ yna_row('i12', 12, 'Is chlorine stored in suitable places for storing oxidizing substances (acetylene, fuel, oils, hydrogen gas, ammonia, etc.)?', R.i12 if R else None) }}
+              {{ yna_row('i13', 13, 'Are cylinders and containers properly stored and installed to prevent them from falling or rolling?', R.i13 if R else None) }}
+              {{ yna_row('i14', 14, 'Is there a valve protection cover for all containers?', R.i14 if R else None) }}
+              {{ yna_row('i15', 15, 'Are chlorine containers stored away from areas with heavy traffic?', R.i15 if R else None) }}
+              {{ yna_row('i16', 16, 'Are containers stored near elevators, heaters, ventilation units or air conditioners?', R.i16 if R else None) }}
+              {{ yna_row('i17', 17, 'Are containers stored in accessible places in case of leakage?', R.i17 if R else None) }}
+              {{ yna_row('i18', 18, 'Are stored containers inspected at least weekly to check for any signs of leakage or other defects?', R.i18 if R else None) }}
+              {{ yna_row('i19', 19, 'Are there measures to prevent unauthorized persons from entering the chlorine room?', R.i19 if R else None) }}
+              {{ yna_row('i20', 20, 'Are the containers replaced by at least two trained people who are fully aware of the proper procedures of handling chlorine?', R.i20 if R else None) }}
+              {{ yna_row('i21', 21, 'Is it checked if the room is safe before entering it?', R.i21 if R else None) }}
+              {{ yna_row('i22', 22, 'Do the suction fans (ventilation system) work well?', R.i22 if R else None) }}
+              {{ yna_row('i23', 23, 'Are empty container valves closed?', R.i23 if R else None) }}
+              {{ yna_row('i24', 24, 'Is there a leakage check using ammonia vapor when the Valve Outlet Cap is removed?', R.i24 if R else None) }}
+              {{ yna_row('i25', 25, 'Is the Valve Face clean?', R.i25 if R else None) }}
+              {{ yna_row('i26', 26, 'Are the lights turned off, the suction fans closed, and the PCB door closed when the system is operating normally?', R.i26 if R else None) }}
+              {{ yna_row('i27', 27, 'Is the building equipped with automatic locking system for containers or cylinders?', R.i27 if R else None) }}
+              {{ yna_row('i28', 28, 'Is the building equipped with a chlorine leak detection system?', R.i28 if R else None) }}
+              {{ yna_row('i29', 29, 'Are the metal connections between cylinders or containers intact and in a good condition?', R.i29 if R else None) }}
+              {{ yna_row('i30', 30, 'Is the building equipped with a chlorine washing system (Scrubber)?', R.i30 if R else None) }}
+              {{ yna_row('i31', 31, 'Is there an emergency kit?', R.i31 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PPE -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="shield" class="w-5 h-5 text-amber-600"></i>
+          PPE Checks
+        </h2>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-12">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-24">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-24">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-24">NA</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('ppe1', 1, 'Is a SCBA respirator available?', R.ppe1 if R else None) }}
+              {{ yna_row('ppe2', 2, 'Is a full-face or half-face respirator available?', R.ppe2 if R else None) }}
+              {{ yna_row('ppe3', 3, 'Do employees commit to using a full-face or half-face respirator while handling chlorine?', R.ppe3 if R else None) }}
+              {{ yna_row('ppe4', 4, 'Is there a face mask and eyes tightened against chemicals?', R.ppe4 if R else None) }}
+              {{ yna_row('ppe5', 5, 'Are anti-chemical hand gloves available?', R.ppe5 if R else None) }}
+              {{ yna_row('ppe6', 6, 'Is a full body chemical resistant suit available?', R.ppe6 if R else None) }}
+              {{ yna_row('ppe7', 7, 'Is there a bib or coat to cover the chest against chemicals?', R.ppe7 if R else None) }}
+              {{ yna_row('ppe8', 8, 'Are workers wearing safety shoes?', R.ppe8 if R else None) }}
+              {{ yna_row('ppe9', 9, 'Is there an emergency shower equipped with an eye wash?', R.ppe9 if R else None) }}
+              {{ yna_row('ppe10', 10, 'Is there a portable chlorine meter?', R.ppe10 if R else None) }}
+              {{ yna_row('ppe11', 11, "Is PPE's cleaned and stored well?", R.ppe11 if R else None) }}
+              {{ yna_row('ppe12', 12, 'Are employees committed to wearing full PPE regularly?', R.ppe12 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- First Aid -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="heart" class="w-5 h-5 text-rose-600"></i>
+          First Aid Checks
+        </h2>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700 w-12">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Question</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-24">YES</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-24">NO</th>
+                <th class="px-3 py-2 text-center font-medium text-gray-700 w-24">NA</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-100">
+              {{ yna_row('fa1', 1, 'Are there people trained to implement first aid in case of exposure to chlorine hazards?', R.fa1 if R else None) }}
+              {{ yna_row('fa2', 2, 'Are first aid kits boxes available?', R.fa2 if R else None) }}
+              {{ yna_row('fa3', 3, 'Are MSDS instructions for chlorine gas in clear locations for all employees?', R.fa3 if R else None) }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ✅ Photos (BSC pattern: upload + instant preview + saved preview endpoints) -->
+  <section class="bg-white rounded-xl shadow p-6">
+    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+      <i data-feather="image" class="w-5 h-5 text-purple-600"></i>
+      Photos (Before / After)
+    </h2>
+
+    {% set before_src = None %}
+    {% set after_src = None %}
+    {% if R and R.before_photo_path %}
+      {% if is_contractor %}
+        {% set before_src = url_for('ctr_cbcl_photo', rec_id=R.id, which='before') %}
+      {% else %}
+        {% set before_src = url_for('con_cbcl_photo', rec_id=R.id, which='before') %}
+      {% endif %}
+    {% endif %}
+    {% if R and R.after_photo_path %}
+      {% if is_contractor %}
+        {% set after_src = url_for('ctr_cbcl_photo', rec_id=R.id, which='after') %}
+      {% else %}
+        {% set after_src = url_for('con_cbcl_photo', rec_id=R.id, which='after') %}
+      {% endif %}
+    {% endif %}
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- BEFORE -->
+      <div class="border rounded-xl p-4">
+        <h3 class="text-sm font-semibold text-gray-800 mb-3">Before Photo</h3>
+
+        <div class="w-full bg-gray-50 border rounded-lg overflow-hidden mb-3 flex items-center justify-center" style="min-height: 220px;">
+          <img id="beforePreview"
+               src="{{ before_src if before_src else '' }}"
+               class="max-h-72 object-contain {% if not before_src %}hidden{% endif %}" />
+          <div id="beforePlaceholder" class="text-gray-400 text-sm {% if before_src %}hidden{% endif %}">
+            No image uploaded
+          </div>
+        </div>
+
+        <label class="block text-sm font-medium text-gray-700">Upload</label>
+        <input id="beforeInput" type="file" name="before_photo" accept="image/*"
+               {% if read_only %}disabled{% endif %}
+               class="mt-1 block w-full text-sm" />
+
+        <label class="block text-sm font-medium text-gray-700 mt-3">Comment</label>
+        <textarea name="before_photo_comment" rows="3"
+                  {% if read_only %}disabled{% endif %}
+                  class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm"
+                  placeholder="Before photo comment...">{{ R.before_photo_comment if R and R.before_photo_comment else '' }}</textarea>
+      </div>
+
+      <!-- AFTER -->
+      <div class="border rounded-xl p-4">
+        <h3 class="text-sm font-semibold text-gray-800 mb-3">After Photo</h3>
+
+        <div class="w-full bg-gray-50 border rounded-lg overflow-hidden mb-3 flex items-center justify-center" style="min-height: 220px;">
+          <img id="afterPreview"
+               src="{{ after_src if after_src else '' }}"
+               class="max-h-72 object-contain {% if not after_src %}hidden{% endif %}" />
+          <div id="afterPlaceholder" class="text-gray-400 text-sm {% if after_src %}hidden{% endif %}">
+            No image uploaded
+          </div>
+        </div>
+
+        <label class="block text-sm font-medium text-gray-700">Upload</label>
+        <input id="afterInput" type="file" name="after_photo" accept="image/*"
+               {% if read_only %}disabled{% endif %}
+               class="mt-1 block w-full text-sm" />
+
+        <label class="block text-sm font-medium text-gray-700 mt-3">Comment</label>
+        <textarea name="after_photo_comment" rows="3"
+                  {% if read_only %}disabled{% endif %}
+                  class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm"
+                  placeholder="After photo comment...">{{ R.after_photo_comment if R and R.after_photo_comment else '' }}</textarea>
+      </div>
+
+    </div>
+  </section>
+
+      <!-- Access & Record Status (consultant only editable) -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="unlock" class="w-5 h-5 text-sky-600"></i>
+          Access & Record Status
+        </h2>
+
+        {% set acc = (R.access if R and R.access else 'PUBLIC')|string|upper %}
+        {% set rec_status = (R.record_status if R and R.record_status else 'OPEN')|string|upper %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Access</label>
+
+            {% if is_contractor %}
+              <div class="mt-1 inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+                PUBLIC
+              </div>
+              <input type="hidden" name="access" value="PUBLIC" />
+              <p class="mt-1 text-xs text-gray-500">Contractor submissions are always Public.</p>
+            {% else %}
+              <select name="access"
+                      {% if read_only %}disabled{% endif %}
+                      class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm">
+                <option value="PUBLIC"  {% if acc == 'PUBLIC' %}selected{% endif %}>Public</option>
+                <option value="PRIVATE" {% if acc == 'PRIVATE' %}selected{% endif %}>Private</option>
+              </select>
+              <p class="mt-1 text-xs text-gray-500">
+                Public: visible to contractor & consultant. Private: visible only to consultant side.
+              </p>
+            {% endif %}
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Record Status</label>
+            <div class="mt-1 inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium
+                        {% if rec_status == 'CLOSED' %} bg-emerald-50 text-emerald-700
+                        {% else %} bg-amber-50 text-amber-700 {% endif %}">
+              {{ rec_status }}
+            </div>
+            <p class="mt-1 text-xs text-gray-500">
+              Status is controlled from the list page (Open / Closed toggle).
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Consultant / HSSE Approval (consultant only) -->
+      {% if not is_contractor %}
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="check-circle" class="w-5 h-5 text-emerald-600"></i>
+          Consultant / HSSE Approval
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-3">
+            <div>
+              <label class="block text-sm font-medium text-gray-700">Approval Status</label>
+              {% set appr = R.approval_status if R else None %}
+              <select name="approval_status"
+                      {% if read_only %}disabled{% endif %}
+                      class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm">
+                <option value="" {% if not appr %}selected{% endif %}>Under Review</option>
+                <option value="APPROVED" {% if appr == 'APPROVED' %}selected{% endif %}>Approved</option>
+                <option value="APPROVED_WITH_COMMENTS" {% if appr == 'APPROVED_WITH_COMMENTS' %}selected{% endif %}>
+                  Approved with comments
+                </option>
+                <option value="RESUBMIT_WITH_COMMENT" {% if appr == 'RESUBMIT_WITH_COMMENT' %}selected{% endif %}>
+                  Resubmit with comment
+                </option>
+                <option value="REJECTED" {% if appr == 'REJECTED' %}selected{% endif %}>Rejected</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700">Approval Comments</label>
+              <textarea name="approval_comments" rows="4"
+                        {% if read_only %}disabled{% endif %}
+                        class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm"
+                        placeholder="Enter HSSE remarks / conditions if any...">{{ R.approval_comments if R and R.approval_comments else '' }}</textarea>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-sm font-medium text-gray-700">Approved By (Name)</label>
+              <input type="text" name="approval_name"
+                     value="{{ R.approval_name if R and R.approval_name else '' }}"
+                     {% if read_only %}disabled{% endif %}
+                     class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700">Approval Date</label>
+              <input type="date" name="approval_date"
+                     value="{% if R and R.approval_date %}{{ R.approval_date }}{% endif %}"
+                     {% if read_only %}disabled{% endif %}
+                     class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+            </div>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- Sign-off -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i data-feather="file-text" class="w-5 h-5 text-indigo-600"></i>
+          Sign-off
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h3 class="text-sm font-semibold text-gray-800 mb-2">Inspector</h3>
+            <div class="space-y-2">
+              <div>
+                <label class="block text-xs font-medium text-gray-700">Name</label>
+                <input type="text" name="inspector_name"
+                       value="{{ R.inspector_name if R else '' }}"
+                       {% if read_only %}disabled{% endif %}
+                       class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700">Title</label>
+                <input type="text" name="inspector_title"
+                       value="{{ R.inspector_title if R else '' }}"
+                       {% if read_only %}disabled{% endif %}
+                       class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700">Date</label>
+                <input type="date" name="inspector_date"
+                       value="{% if R and R.inspector_date %}{{ R.inspector_date }}{% endif %}"
+                       {% if read_only %}disabled{% endif %}
+                       class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-sm font-semibold text-gray-800 mb-2">Site Responsible</h3>
+            <div class="space-y-2">
+              <div>
+                <label class="block text-xs font-medium text-gray-700">Name</label>
+                <input type="text" name="site_resp_name"
+                       value="{{ R.site_resp_name if R else '' }}"
+                       {% if read_only %}disabled{% endif %}
+                       class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700">Title</label>
+                <input type="text" name="site_resp_title"
+                       value="{{ R.site_resp_title if R else '' }}"
+                       {% if read_only %}disabled{% endif %}
+                       class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700">Date</label>
+                <input type="date" name="site_resp_date"
+                       value="{% if R and R.site_resp_date %}{{ R.site_resp_date }}{% endif %}"
+                       {% if read_only %}disabled{% endif %}
+                       class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm text-sm" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Submit -->
+      <div class="flex justify-end gap-3">
+        <a href="{% if is_contractor %}{{ url_for('ctr_cbcl_index') }}{% else %}{{ url_for('con_cbcl_index') }}{% endif %}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">
+          Cancel
+        </a>
+
+        {% if not read_only %}
+          <button type="submit"
+                  class="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-blue-600 text-white text-sm shadow hover:bg-blue-700">
+            <i data-feather="save" class="w-4 h-4"></i>
+            {% if R %}Update Checklist{% else %}Save Checklist{% endif %}
+          </button>
+        {% endif %}
+      </div>
+
+    </form>
+  </main>
+
+  <footer class="bg-gray-800 text-white py-8 text-center">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE &amp; Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>
+    feather.replace();
+    AOS.init({ duration: 500, once: true });
+  </script>
+</body>
+</html>
+
+
+<script>
+  feather.replace();
+  AOS.init({ duration: 500, once: true });
+
+  // ✅ BSC-style instant preview (URL.createObjectURL)
+  const beforeInput = document.getElementById("beforeInput");
+  const beforePreview = document.getElementById("beforePreview");
+  const beforePlaceholder = document.getElementById("beforePlaceholder");
+
+  if (beforeInput) {
+    beforeInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      beforePreview.src = URL.createObjectURL(f);
+      beforePreview.classList.remove("hidden");
+      beforePlaceholder.classList.add("hidden");
+    });
+  }
+
+  const afterInput = document.getElementById("afterInput");
+  const afterPreview = document.getElementById("afterPreview");
+  const afterPlaceholder = document.getElementById("afterPlaceholder");
+
+  if (afterInput) {
+    afterInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      afterPreview.src = URL.createObjectURL(f);
+      afterPreview.classList.remove("hidden");
+      afterPlaceholder.classList.add("hidden");
+    });
+  }
+</script>

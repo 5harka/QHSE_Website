@@ -1,0 +1,102 @@
+{% include "partials/_header_contractor.html" %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contractor • HSC & Quality Management</title>
+
+  <!-- Tailwind & Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+  <style>
+    .option-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+    }
+    .option-card { transition: all 0.3s ease; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+<!--    &lt;!&ndash; Header &ndash;&gt;-->
+<!--  <header class="bg-white shadow-sm">-->
+<!--    <div class="container mx-auto px-4 py-4 flex items-center">-->
+<!--      &lt;!&ndash; Left: Dorsch logo + title &ndash;&gt;-->
+<!--      <div class="flex items-center flex-1">-->
+<!--        <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4" />-->
+<!--        <h1 class="text-2xl font-bold text-gray-800">Contractor Portal</h1>-->
+<!--      </div>-->
+
+<!--      &lt;!&ndash; Center: NWC logo if client is NWC &ndash;&gt;-->
+<!--      {% if cu and cu.client and cu.client|lower == 'nwc' %}-->
+<!--      <div class="flex justify-center flex-none">-->
+<!--        <img src="{{ url_for('static', path='img/NWC Logo.jpg') }}"-->
+<!--             alt="NWC Logo"-->
+<!--             class="h-16 object-contain mx-4" />-->
+<!--      </div>-->
+<!--      {% endif %}-->
+
+<!--      &lt;!&ndash; Right: nav &ndash;&gt;-->
+<!--      <nav class="flex-1">-->
+<!--        <ul class="flex justify-end space-x-6">-->
+<!--          <li><a href="{{ url_for('ctr_home') }}" class="text-blue-600 font-medium">Home</a></li>-->
+<!--          <li><a href="{{ url_for('ctr_hse_home') }}" class="text-gray-600 hover:text-blue-600">HSE</a></li>-->
+<!--          <li><a href="{{ url_for('ctr_quality_home') }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>-->
+<!--          <li><a href="{{ url_for('ctr_requests') }}" class="text-gray-600 hover:text-blue-600">My Requests</a></li>-->
+<!--          <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>-->
+<!--        </ul>-->
+<!--      </nav>-->
+<!--    </div>-->
+<!--  </header>-->
+
+  <!-- Main -->
+  <main class="flex-grow container mx-auto px-4 py-12">
+    <header class="text-center mb-16">
+      <h1 class="text-4xl font-bold text-gray-800 mb-4">HSE & Quality Management System</h1>
+      <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+        Select an option below to begin your workflow
+      </p>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+      <!-- HSE -->
+      <a href="{{ url_for('ctr_hse_home') }}" class="option-card bg-white rounded-xl shadow-md p-8 flex flex-col items-center text-center hover:bg-blue-50 border-2 border-blue-100">
+        <div class="bg-blue-100 p-4 rounded-full mb-6">
+          <i data-feather="shield" class="w-12 h-12 text-blue-600"></i>
+        </div>
+        <h2 class="text-2xl font-semibold text-gray-800 mb-2">HSE</h2>
+        <p class="text-gray-600 mb-4">Conduct safety inspections</p>
+      </a>
+
+      <!-- Quality -->
+      <a href="{{ url_for('ctr_quality_home') }}" class="option-card bg-white rounded-xl shadow-md p-8 flex flex-col items-center text-center hover:bg-green-50 border-2 border-green-100">
+        <div class="bg-green-100 p-4 rounded-full mb-6">
+          <i data-feather="check-circle" class="w-12 h-12 text-green-600"></i>
+        </div>
+        <h2 class="text-2xl font-semibold text-gray-800 mb-2">Quality</h2>
+        <p class="text-gray-600 mb-4">Perform quality assessments</p>
+      </a>
+
+      <!-- My Requests -->
+      <a href="{{ url_for('ctr_requests') }}" class="option-card bg-white rounded-xl shadow-md p-8 flex flex-col items-center text-center hover:bg-yellow-50 border-2 border-yellow-100">
+        <div class="bg-yellow-100 p-4 rounded-full mb-6">
+          <i data-feather="list" class="w-12 h-12 text-yellow-600"></i>
+        </div>
+        <h2 class="text-2xl font-semibold text-gray-800 mb-2">My Requests</h2>
+        <p class="text-gray-600 mb-4">Track submitted WIRs & observations</p>
+      </a>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-800 text-white py-8 text-center">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSC & Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>AOS.init(); feather.replace();</script>
+</body>
+</html>

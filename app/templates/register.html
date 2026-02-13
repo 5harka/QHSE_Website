@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create an account</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center">
+  <form method="post"
+        action="{{ url_for('register') }}"
+        class="bg-white p-8 rounded-xl shadow w-full max-w-sm space-y-4">
+    <div class="text-center mb-2">
+      <img src="{{ url_for('static', path='img/logo.png') }}"
+           class="h-10 mx-auto mb-2" alt="Logo">
+      <h1 class="text-2xl font-bold">Create an account</h1>
+    </div>
+
+    {% if error %}
+    <div class="p-3 rounded bg-red-50 text-red-700 text-sm">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- Full name -->
+    <div>
+      <label class="block text-sm font-medium mb-1">Full name</label>
+      <input
+        name="name"
+        type="text"
+        required
+        placeholder="e.g. Ahmed Ibrahim"
+        class="w-full border rounded px-3 py-2"
+      >
+    </div>
+
+    <!-- Email -->
+    <div>
+      <label class="block text-sm font-medium mb-1">Email</label>
+      <input
+        name="email"
+        type="email"
+        required
+        class="w-full border rounded px-3 py-2"
+      >
+    </div>
+
+    <!-- Password -->
+    <div>
+      <label class="block text-sm font-medium mb-1">Password</label>
+      <input
+        name="password"
+        type="password"
+        required
+        class="w-full border rounded px-3 py-2"
+      >
+    </div>
+
+    <!-- Account type (role) -->
+    <div>
+      <label class="block text-sm font-medium mb-1">Account type</label>
+      <select
+        id="role-select"
+        name="role"
+        class="w-full border rounded px-3 py-2"
+        required
+      >
+        <option value="CONSULTANT">Consultant</option>
+        <option value="CONTRACTOR">Contractor</option>
+      </select>
+    </div>
+
+    <!-- Consultant specific -->
+    <div id="consultant-role-wrap">
+      <label class="block text-sm font-medium mb-1">Consultant role</label>
+      <select
+        name="consultant_role"
+        class="w-full border rounded px-3 py-2"
+      >
+        <option value="HSE">HSE</option>
+        <option value="QUALITY">Quality</option>
+      </select>
+      <p class="mt-1 text-xs text-gray-500">
+        Choose whether you work on HSE or Quality requests.
+      </p>
+    </div>
+
+    <!-- Contractor specific -->
+    <div id="client-wrap" class="hidden">
+      <label class="block text-sm font-medium mb-1">Client</label>
+      <input
+        name="client"
+        type="text"
+        list="client-list"
+        placeholder="Start typing… e.g. NWC"
+        class="w-full border rounded px-3 py-2"
+      >
+      <datalist id="client-list">
+        <option value="NWC"></option>
+      </datalist>
+      <p class="mt-1 text-xs text-gray-500">
+        You can pick <span class="font-semibold">NWC</span> or type any other client name.
+      </p>
+    </div>
+
+    <!-- Submit -->
+    <button
+      class="w-full bg-orange-600 text-white rounded py-2 font-medium hover:bg-orange-700 transition">
+      Create account
+    </button>
+
+    <!-- Link to login -->
+    <p class="text-center text-sm text-gray-600 pt-2">
+      Already have an account?
+      <a href="{{ url_for('login_page') }}" class="text-blue-600 hover:underline">
+        Sign in
+      </a>
+    </p>
+  </form>
+
+  <script>
+    const roleSelect = document.getElementById('role-select');
+    const consultantWrap = document.getElementById('consultant-role-wrap');
+    const clientWrap = document.getElementById('client-wrap');
+
+    function updateVisibility() {
+      const role = roleSelect.value;
+      if (role === 'CONSULTANT') {
+        consultantWrap.classList.remove('hidden');
+        clientWrap.classList.add('hidden');
+      } else {
+        consultantWrap.classList.add('hidden');
+        clientWrap.classList.remove('hidden');
+      }
+    }
+
+    roleSelect.addEventListener('change', updateVisibility);
+    updateVisibility(); // initialize on load
+  </script>
+</body>
+</html>

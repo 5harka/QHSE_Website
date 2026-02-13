@@ -1,0 +1,534 @@
+{% set R = checklist %}
+{% set is_contractor = (role is defined and role == 'contractor') %}
+{% set read_only = (read_only is defined and read_only) %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ladders Checklist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <style>
+    .sig-canvas{border:1px solid #e5e7eb;background:#fff;border-radius:.5rem;touch-action:none}
+    .choice-radio input[type="radio"]{width:1rem;height:1rem}
+  </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+{% if role == "consultant" %}
+  {% include "partials/_header_consultant.html" %}
+{% else %}
+  {% include "partials/_header_contractor.html" %}
+{% endif %}
+
+<form method="post"
+      enctype="multipart/form-data"
+      action="
+        {% if is_contractor %}
+          {% if R %}{{ url_for('ctr_ladders_update', rec_id=R.id) }}{% else %}{{ url_for('ctr_ladders_create') }}{% endif %}
+        {% else %}
+          {% if R %}{{ url_for('con_ladders_update', rec_id=R.id) }}{% else %}{{ url_for('con_ladders_create') }}{% endif %}
+        {% endif %}
+      "
+      class="flex-grow">
+
+  <main class="container mx-auto px-4 py-10 space-y-8">
+    <div class="mb-4">
+      <h1 class="text-3xl font-bold text-gray-800 mb-1">Ladders Checklist</h1>
+      <p class="text-gray-600 text-sm">قائمة التحقق للسلالم</p>
+
+      {% if read_only %}
+        <div class="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+          <i data-feather="eye" class="w-4 h-4"></i>
+          Read-only view
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- General Information -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">General Information / البيانات العامة</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Sector</label>
+          <input name="sector" value="{{ R.sector if R else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">WDS/CBU</label>
+          <input name="wds_cbu" value="{{ R.wds_cbu if R else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Site</label>
+          <input name="site" value="{{ R.site if R else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Supervision</label>
+          <input name="supervision" value="{{ R.supervision if R else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Operator</label>
+          <input name="operator" value="{{ R.operator if R else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Address</label>
+          <input name="address" value="{{ R.address if R else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Crew Total</label>
+          <input name="crew_total" type="number"
+                 value="{{ R.crew_total if R and R.crew_total is not none else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input name="inspection_date" type="date"
+                 value="{% if R and R.inspection_date %}{{ R.inspection_date.strftime('%Y-%m-%d') }}{% endif %}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+      </div>
+    </section>
+
+    {% macro yesno_row(num, label_en, label_ar, value) -%}
+    <tr class="border-t">
+      <td class="px-3 py-2 align-top">
+        <p class="font-medium">{{ num }}) {{ label_en }}</p>
+        <p class="text-xs text-gray-500">{{ label_ar }}</p>
+      </td>
+      {% for opt in ['YES','NO','NA'] %}
+      <td class="px-3 py-2 text-center choice-radio">
+        <label class="inline-flex items-center gap-1 text-xs">
+          <input type="radio" name="req{{num}}" value="{{opt}}"
+                 {% if value == opt %}checked{% endif %}
+                 {% if read_only %}disabled{% endif %}/> <span>{{opt}}</span>
+        </label>
+      </td>
+      {% endfor %}
+    </tr>
+    {%- endmacro %}
+
+    <!-- Requirements -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">Requirements / المتطلبات</h2>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm border">
+          <thead class="bg-gray-50">
+          <tr>
+            <th class="px-3 py-2 text-left w-2/3">Item / البند</th>
+            <th class="px-3 py-2 text-center">YES</th>
+            <th class="px-3 py-2 text-center">NO</th>
+            <th class="px-3 py-2 text-center">N/A</th>
+          </tr>
+          </thead>
+          <tbody>
+            {{ yesno_row(1,  "Correct ladder type selected",             "اختيار نوع السلم المناسب",            R.req1 if R else None) }}
+            {{ yesno_row(2,  "Ladder inspected and defect-free",        "تم فحص السلم وخالٍ من العيوب",        R.req2 if R else None) }}
+            {{ yesno_row(3,  "Setup on stable, level surface",          "التثبيت على سطح مستوٍ وثابت",          R.req3 if R else None) }}
+            {{ yesno_row(4,  "Top secured / three-point contact",       "تثبيت الجزء العلوي / ثلاث نقاط تماس",  R.req4 if R else None) }}
+            {{ yesno_row(5,  "Proper angle (4:1) maintained",           "زاوية صحيحة (4:1)",                    R.req5 if R else None) }}
+            {{ yesno_row(6,  "Clear access / no obstructions",          "وصول سهل / بدون عوائق",                R.req6 if R else None) }}
+            {{ yesno_row(7,  "No overreaching; body centered",          "عدم التمدد المفرط؛ الجسم في الوسط",    R.req7 if R else None) }}
+            {{ yesno_row(8,  "Footwear suitable and non-slip",          "حذاء مناسب وغير قابل للانزلاق",        R.req8 if R else None) }}
+            {{ yesno_row(9,  "Only one person on ladder",               "شخص واحد فقط على السلم",               R.req9 if R else None) }}
+            {{ yesno_row(10, "Area barricaded / warning signage used",  "تحديد المنطقة / استخدام لوحات تحذير",  R.req10 if R else None) }}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Inspector -->
+    <section class="bg-white rounded-xl shadow p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Inspector / القائم بالتفتيش</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Name</label>
+          <input name="inspector_name"
+                 value="{% if R and R.inspector_name %}{{ R.inspector_name }}{% elif user and user.name %}{{ user.name }}{% else %}{% endif %}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Title</label>
+          <input name="inspector_title" value="{{ R.inspector_title if R else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input name="inspector_date" type="date"
+                 value="{% if R and R.inspector_date %}{{ R.inspector_date.strftime('%Y-%m-%d') }}{% endif %}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+      </div>
+
+      <div class="md:w-2/3">
+        <label class="block text-sm text-gray-600 mb-2">Signature</label>
+
+        {% if not read_only %}
+          <canvas id="inspectorSignatureCanvas" class="sig-canvas w-full h-40"></canvas>
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button" data-target="inspectorSignatureCanvas" class="sig-clear px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">Clear</button>
+            <span class="text-xs text-gray-500">Sign inside the box.</span>
+          </div>
+        {% else %}
+          <p class="text-xs text-gray-500">Read-only view.</p>
+        {% endif %}
+
+        <input type="hidden" name="inspector_signature_data" id="inspectorSignatureData"
+               value="{{ R.inspector_signature_data if R and R.inspector_signature_data else '' }}">
+      </div>
+    </section>
+
+    <!-- Site responsible -->
+    <section class="bg-white rounded-xl shadow p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Site Responsible / مسؤول الموقع</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Name</label>
+          <input name="site_resp_name" value="{{ R.site_resp_name if R else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Title</label>
+          <input name="site_resp_title" value="{{ R.site_resp_title if R else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input name="site_resp_date" type="date"
+                 value="{% if R and R.site_resp_date %}{{ R.site_resp_date.strftime('%Y-%m-%d') }}{% endif %}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm"/>
+        </div>
+      </div>
+
+      <div class="md:w-2/3">
+        <label class="block text-sm text-gray-600 mb-2">Signature</label>
+
+        {% if not read_only %}
+          <canvas id="siteRespSignatureCanvas" class="sig-canvas w-full h-40"></canvas>
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button" data-target="siteRespSignatureCanvas" class="sig-clear px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">Clear</button>
+            <span class="text-xs text-gray-500">Sign inside the box.</span>
+          </div>
+        {% else %}
+          <p class="text-xs text-gray-500">Read-only view.</p>
+        {% endif %}
+
+        <input type="hidden" name="site_resp_signature_data" id="siteRespSignatureData"
+               value="{{ R.site_resp_signature_data if R and R.site_resp_signature_data else '' }}">
+      </div>
+    </section>
+
+    {# ---------------- Photos (upload + preview + comments) --------------- #}
+<section class="bg-white rounded-xl shadow p-6">
+  <h2 class="text-lg font-semibold mb-4">Photos & Comments / الصور والتعليقات</h2>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+    <!-- BEFORE -->
+    <div class="space-y-2">
+      <label class="block text-sm font-medium text-gray-700">Before Photo / قبل</label>
+
+      {% set before_src = (url_for('ctr_ladders_photo', rec_id=R.id, which='before') if is_contractor else url_for('con_ladders_photo', rec_id=R.id, which='before')) if R and R.before_photo_path else '' %}
+
+      <img id="before_photo_preview"
+           src="{{ before_src }}"
+           class="w-full max-h-72 object-contain rounded-lg border bg-white p-2 {% if not before_src %}hidden{% endif %}">
+
+      <div id="before_photo_placeholder"
+           class="w-full h-48 rounded-lg border bg-gray-50 flex items-center justify-center text-gray-400 text-sm {% if before_src %}hidden{% endif %}">
+        No image uploaded
+      </div>
+
+      {% if not read_only %}
+        <input type="file" id="before_photo_input" name="before_photo" accept="image/*"
+               class="block w-full text-sm border rounded-lg p-2 bg-white">
+      {% endif %}
+
+      <label class="block text-sm text-gray-600">Before – Comment / قبل – تعليق</label>
+      <textarea name="before_photo_comment" rows="3" {% if read_only %}disabled{% endif %}
+                class="w-full border rounded-lg px-3 py-2 text-sm">{{ R.before_photo_comment if R else '' }}</textarea>
+    </div>
+
+    <!-- AFTER -->
+    <div class="space-y-2">
+      <label class="block text-sm font-medium text-gray-700">After Photo / بعد</label>
+
+      {% set after_src = (url_for('ctr_ladders_photo', rec_id=R.id, which='after') if is_contractor else url_for('con_ladders_photo', rec_id=R.id, which='after')) if R and R.after_photo_path else '' %}
+
+      <img id="after_photo_preview"
+           src="{{ after_src }}"
+           class="w-full max-h-72 object-contain rounded-lg border bg-white p-2 {% if not after_src %}hidden{% endif %}">
+
+      <div id="after_photo_placeholder"
+           class="w-full h-48 rounded-lg border bg-gray-50 flex items-center justify-center text-gray-400 text-sm {% if after_src %}hidden{% endif %}">
+        No image uploaded
+      </div>
+
+      {% if not read_only %}
+        <input type="file" id="after_photo_input" name="after_photo" accept="image/*"
+               class="block w-full text-sm border rounded-lg p-2 bg-white">
+      {% endif %}
+
+      <label class="block text-sm text-gray-600">After – Comment / بعد – تعليق</label>
+      <textarea name="after_photo_comment" rows="3" {% if read_only %}disabled{% endif %}
+                class="w-full border rounded-lg px-3 py-2 text-sm">{{ R.after_photo_comment if R else '' }}</textarea>
+    </div>
+
+  </div>
+
+  <p class="text-xs text-gray-500 mt-2">Uploaded photos will be embedded into the Word export.</p>
+</section>
+
+{% if not read_only %}
+<script>
+  function wireInstantPreview(inputId, imgId, placeholderId) {
+    const input = document.getElementById(inputId);
+    const img = document.getElementById(imgId);
+    const placeholder = document.getElementById(placeholderId);
+
+    if (!input || !img || !placeholder) return;
+
+    input.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith("image/")) return;
+
+      const url = URL.createObjectURL(file);
+      img.src = url;
+
+      img.classList.remove("hidden");
+      placeholder.classList.add("hidden");
+
+      img.onload = () => URL.revokeObjectURL(url);
+    });
+  }
+
+  wireInstantPreview("before_photo_input", "before_photo_preview", "before_photo_placeholder");
+  wireInstantPreview("after_photo_input", "after_photo_preview", "after_photo_placeholder");
+</script>
+{% endif %}
+
+
+    {% if not is_contractor %}
+    <!-- Consultant / HSSE Approval (FAE STYLE) -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">
+        Consultant / HSSE Approval <span class="text-gray-500 text-xs">/ اعتماد الاستشاري / السلامة</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Status / الحالة</label>
+          {% set st = R.approval_status if R and R.approval_status else (R.status if R and R.status else 'UNDER_REVIEW') %}
+          <div class="grid grid-cols-1 gap-2 text-sm">
+            <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="APPROVED" {% if st == 'APPROVED' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Approved</span></label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="APPROVED_WITH_COMMENTS" {% if st == 'APPROVED_WITH_COMMENTS' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Approved with comments</span></label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="RESUBMIT_WITH_COMMENTS" {% if st == 'RESUBMIT_WITH_COMMENTS' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Resubmit with comments</span></label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="REJECTED" {% if st == 'REJECTED' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Rejected</span></label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="UNDER_REVIEW" {% if st == 'UNDER_REVIEW' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Under review</span></label>
+          </div>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Comments / الملاحظات</label>
+          <textarea name="approval_comments" rows="3"
+                    {% if read_only %}disabled{% endif %}
+                    class="w-full border rounded-lg px-3 py-2 text-sm">{{ R.approval_comments if R and R.approval_comments else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Name / الاسم</label>
+          <input name="approval_name"
+                 value="{% if R and R.approval_name %}{{ R.approval_name }}{% elif user and user.name %}{{ user.name }}{% else %}{% endif %}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date / التاريخ</label>
+          <input type="date" name="approval_date"
+                 value="{{ R.approval_date if R and R.approval_date else '' }}"
+                 {% if read_only %}disabled{% endif %}
+                 class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Signature / التوقيع</label>
+
+          {% if not read_only %}
+            <canvas id="approvalSignatureCanvas" class="sig-canvas w-full h-28"></canvas>
+            <div class="mt-2 flex items-center gap-3">
+              <button type="button" data-target="approvalSignatureCanvas" class="sig-clear px-3 py-1.5 border rounded">Clear</button>
+              <span class="text-xs text-gray-500">Sign inside the box.</span>
+            </div>
+          {% else %}
+            <p class="text-xs text-gray-500">Read-only view.</p>
+          {% endif %}
+
+          <input type="hidden" name="approval_signature_data" id="approvalSignatureData"
+                 value="{{ R.approval_signature_data if R and R.approval_signature_data else '' }}">
+        </div>
+      </div>
+    </section>
+
+    <!-- Access (FAE STYLE) -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">Access <span class="text-gray-500 text-xs">/ صلاحية العرض</span></h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Visibility / خيار العرض</label>
+          <div class="grid grid-cols-1 gap-2 text-sm">
+            <label class="inline-flex items-center gap-2">
+              <input type="radio" name="access" value="PUBLIC"
+                     {% if not R or (R and (R.access or 'PUBLIC')=='PUBLIC') %}checked{% endif %}
+                     {% if read_only %}disabled{% endif %}>
+              <span>Public / عام</span>
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="radio" name="access" value="PRIVATE"
+                     {% if R and R.access=='PRIVATE' %}checked{% endif %}
+                     {% if read_only %}disabled{% endif %}>
+              <span>Private / خاص</span>
+            </label>
+          </div>
+        </div>
+        <div class="md:col-span-2 text-sm text-gray-500">
+          Contractors will always be public. Consultants can mark checklists as Private to keep them visible only to themselves.
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+  </main>
+
+  <div class="flex justify-end gap-3 container mx-auto px-4 pb-10">
+    <a href="{% if is_contractor %}{{ url_for('ctr_ladders_index') }}{% else %}{{ url_for('con_ladders_index') }}{% endif %}"
+       class="px-4 py-2 rounded-lg border bg-white text-sm">Back</a>
+
+    {% if not read_only %}
+      <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm">Save</button>
+    {% endif %}
+  </div>
+
+</form>
+
+<footer class="bg-gray-800 text-white py-8 text-center mt-auto">
+  <p class="text-gray-400 text-sm">&copy; 2025 HSE & Quality Management System. All rights reserved.</p>
+</footer>
+
+<script>
+  feather.replace();
+
+  function pad(idCanvas, idHidden){
+    const c=document.getElementById(idCanvas);
+    const h=document.getElementById(idHidden);
+    if(!c || !h) return;
+    const ctx=c.getContext('2d');
+    if(!ctx) return;
+
+    let drawing=false,last=null;
+
+    function setPen(){
+      ctx.lineWidth=2;
+      ctx.lineCap='round';
+      ctx.lineJoin='round';
+      ctx.strokeStyle='#111827';
+    }
+
+    function resize(){
+      const ratio=Math.max(window.devicePixelRatio||1,1);
+      const b=c.getBoundingClientRect();
+      const existing=h.value;
+
+      c.width=b.width*ratio;
+      c.height=b.height*ratio;
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      setPen();
+
+      if(existing){
+        const img=new Image();
+        img.onload=()=>{ ctx.clearRect(0,0,c.width,c.height); ctx.drawImage(img,0,0,b.width,b.height); };
+        img.src=existing;
+      }
+    }
+
+    function p(e){
+      const r=c.getBoundingClientRect();
+      const t=e.touches&&e.touches[0]?e.touches[0]:e;
+      return {x:t.clientX-r.left,y:t.clientY-r.top};
+    }
+
+    function start(e){drawing=true;last=p(e);e.preventDefault();}
+    function move(e){
+      if(!drawing) return;
+      const q=p(e);
+      ctx.beginPath();
+      ctx.moveTo(last.x,last.y);
+      ctx.lineTo(q.x,q.y);
+      ctx.stroke();
+      last=q;
+      h.value=c.toDataURL('image/png');
+      e.preventDefault();
+    }
+    function end(e){drawing=false;e.preventDefault();}
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    c.addEventListener('mousedown', start);
+    c.addEventListener('mousemove', move);
+    c.addEventListener('mouseup', end);
+    c.addEventListener('mouseleave', end);
+
+    c.addEventListener('touchstart', start, {passive:false});
+    c.addEventListener('touchmove', move, {passive:false});
+    c.addEventListener('touchend', end, {passive:false});
+  }
+
+  // Only initialize pads if canvases exist (and only when not read-only they exist anyway)
+  pad('inspectorSignatureCanvas','inspectorSignatureData');
+  pad('siteRespSignatureCanvas','siteRespSignatureData');
+  pad('approvalSignatureCanvas','approvalSignatureData');
+
+  // Clear buttons
+  document.querySelectorAll('.sig-clear').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const canvasId = btn.getAttribute('data-target');
+      const canvas = document.getElementById(canvasId);
+      if(!canvas) return;
+
+      let hiddenId = null;
+      if(canvasId === 'inspectorSignatureCanvas') hiddenId = 'inspectorSignatureData';
+      else if(canvasId === 'siteRespSignatureCanvas') hiddenId = 'siteRespSignatureData';
+      else if(canvasId === 'approvalSignatureCanvas') hiddenId = 'approvalSignatureData';
+
+      const hidden = hiddenId ? document.getElementById(hiddenId) : null;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      if(hidden) hidden.value='';
+    });
+  });
+</script>
+
+</body>
+</html>

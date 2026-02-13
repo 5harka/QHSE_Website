@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>WIR History • Consultant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="{{ url_for('con_wir_review_get', wir_id=wir.wir_id) }}"
+           class="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100">
+          ← Back to Review
+        </a>
+        <h1 class="text-2xl font-semibold text-gray-800">WIR History • {{ wir.mir_ser_no }}</h1>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+
+    <section class="bg-white rounded-lg shadow p-6">
+      <h2 class="text-lg font-semibold text-gray-900 mb-3">Summary</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div>
+          <div class="text-gray-500">Project</div>
+          <div class="font-medium text-gray-800">{{ wir.project_name or '—' }}</div>
+        </div>
+        <div>
+          <div class="text-gray-500">Contractor (owner)</div>
+          <div class="font-medium text-gray-800">
+            {% if contractor_user %}
+              {{ contractor_user.name }} ({{ contractor_user.email }})
+            {% else %}
+              {{ wir.submitted_by or wir.contractor_name or '—' }}
+            {% endif %}
+          </div>
+        </div>
+        <div>
+          <div class="text-gray-500">Current Status</div>
+          <div class="font-medium text-gray-800">{{ wir.status or '—' }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-lg shadow overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">When</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Revision</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actor</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status After</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Approval Comment</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          {% for h in history %}
+            {% set u = actors.get(h.actor_user_id) if actors is defined else None %}
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-2 text-sm text-gray-700">
+                {{ h.created_at.strftime('%Y-%m-%d %H:%M') if h.created_at else '—' }}
+              </td>
+              <td class="px-4 py-2 text-sm text-gray-700">{{ h.revision_no }}</td>
+              <td class="px-4 py-2 text-sm text-gray-700">
+                {% if u %}{{ u.name }}{% else %}—{% endif %}
+              </td>
+              <td class="px-4 py-2 text-sm text-gray-700">{{ h.actor_role }}</td>
+              <td class="px-4 py-2 text-sm text-gray-700">{{ h.action_type }}</td>
+              <td class="px-4 py-2 text-sm text-gray-700">{{ h.status_after or '—' }}</td>
+              <td class="px-4 py-2 text-sm text-gray-700">
+                {% if h.approval_comment %}
+                  <div class="max-w-md whitespace-pre-line">{{ h.approval_comment }}</div>
+                {% else %}
+                  <span class="text-gray-400">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+</body>
+</html>

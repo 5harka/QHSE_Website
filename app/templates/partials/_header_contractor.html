@@ -1,0 +1,157 @@
+<header class="bg-white shadow-sm">
+  <div class="container mx-auto px-4 py-4 flex items-center">
+    <!-- Left: Dorsch logo + title -->
+    <div class="flex items-center flex-1">
+      <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4" />
+      <h1 class="text-2xl font-bold text-gray-800">Contractor Portal</h1>
+    </div>
+
+    <!-- Center: NWC logo if client is NWC -->
+    {% if cu and cu.client and cu.client|lower == 'nwc' %}
+    <div class="flex justify-center flex-none">
+      <img src="{{ url_for('static', path='img/NWC Logo.jpg') }}"
+           alt="NWC Logo"
+           class="h-16 object-contain mx-4" />
+    </div>
+    {% endif %}
+
+    <!-- Right: nav -->
+    <nav class="flex-1">
+      <ul class="flex justify-end space-x-6 items-center">
+
+        <li><a href="{{ url_for('ctr_home') }}" class="text-blue-600 font-medium">Home</a></li>
+        <li><a href="{{ url_for('ctr_hse_home') }}" class="text-gray-600 hover:text-blue-600">HSE</a></li>
+        <li><a href="{{ url_for('ctr_quality_home') }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>
+        <li><a href="{{ url_for('ctr_requests') }}" class="text-gray-600 hover:text-blue-600">My Requests</a></li>
+
+        <!-- 🔔 Notifications -->
+        <li class="relative" id="notifWrap">
+          <button type="button" id="notifBtn"
+            class="relative px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100"
+            aria-label="Notifications">
+            🔔
+            <span id="notifBadge"
+              class="hidden absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-xs flex items-center justify-center">
+              0
+            </span>
+          </button>
+
+          <div id="notifMenu"
+            class="hidden absolute right-0 mt-2 w-96 rounded-md border border-gray-200 bg-white shadow-lg z-30 overflow-hidden">
+            <div class="px-4 py-3 border-b bg-gray-50">
+              <div class="font-semibold text-gray-900">Notifications</div>
+              <div class="text-xs text-gray-500">Latest updates</div>
+            </div>
+            <div id="notifList" class="max-h-96 overflow-auto"></div>
+            <div class="px-4 py-3 border-t bg-white text-right">
+              <button id="notifClose" class="text-sm text-gray-600 hover:underline">Close</button>
+            </div>
+          </div>
+        </li>
+
+        <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+(function () {
+  const btn = document.getElementById('notifBtn');
+  const menu = document.getElementById('notifMenu');
+  const badge = document.getElementById('notifBadge');
+  const list = document.getElementById('notifList');
+  const closeBtn = document.getElementById('notifClose');
+  const wrap = document.getElementById('notifWrap');
+
+  if (!btn || !menu || !badge || !list || !wrap) return;
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  async function refreshCount() {
+    try {
+      const r = await fetch('/notifications/unread-count', { credentials: 'same-origin' });
+      const j = await r.json();
+      const n = Number(j.unread || 0);
+      if (n > 0) {
+        badge.textContent = n > 99 ? '99+' : String(n);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  async function loadLatest() {
+    try {
+      const r = await fetch('/notifications/latest', { credentials: 'same-origin' });
+      const j = await r.json();
+      const items = j.items || [];
+
+      list.innerHTML = items.length
+        ? ''
+        : '<div class="px-4 py-4 text-sm text-gray-500">No notifications.</div>';
+
+      items.forEach(n => {
+        const row = document.createElement('div');
+        row.className = 'px-4 py-3 border-b hover:bg-gray-50';
+        row.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="mt-1 w-2 h-2 rounded-full ${n.is_read ? 'bg-gray-300' : 'bg-blue-600'}"></div>
+            <div class="flex-1">
+              <div class="text-sm font-semibold text-gray-900">${escapeHtml(n.title || '')}</div>
+              ${n.message ? `<div class="text-xs text-gray-600 mt-1 whitespace-pre-line">${escapeHtml(n.message)}</div>` : ''}
+              <div class="text-[11px] text-gray-400 mt-1">${n.created_at ? escapeHtml(n.created_at) : ''}</div>
+            </div>
+            <div>
+              <button class="text-xs text-blue-600 hover:underline" data-id="${n.id}" data-link="${escapeHtml(n.link_url || '')}">
+                Open
+              </button>
+            </div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      list.querySelectorAll('button[data-id]').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = b.getAttribute('data-id');
+          // server route marks read + redirects if link_url exists
+          window.location.href = `/notifications/${id}/read`;
+        });
+      });
+
+    } catch (e) {
+      list.innerHTML = '<div class="px-4 py-4 text-sm text-gray-500">Unable to load notifications.</div>';
+    }
+  }
+
+  async function openMenu() {
+    menu.classList.remove('hidden');
+    await loadLatest();
+    await refreshCount();
+  }
+
+  function closeMenu() {
+    menu.classList.add('hidden');
+  }
+
+  btn.addEventListener('click', async () => {
+    if (menu.classList.contains('hidden')) await openMenu();
+    else closeMenu();
+  });
+
+  closeBtn?.addEventListener('click', closeMenu);
+
+  document.addEventListener('click', (e) => {
+    if (!wrap.contains(e.target)) closeMenu();
+  });
+
+  refreshCount();
+  setInterval(refreshCount, 30000);
+})();
+</script>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Monthly HSE Reports</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center">
+        <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4" />
+        <h1 class="text-2xl font-bold text-gray-800">Consultant Portal</h1>
+      </div>
+      <nav>
+        <ul class="flex space-x-6">
+          <li><a href="{{ url_for('consultant_home') }}" class="text-gray-600 hover:text-blue-600">Home</a></li>
+          <li><a href="{{ url_for('con_hse_home') }}" class="text-blue-600 font-medium">HSE</a></li>
+          <li><a href="{{ url_for('consultant_quality_home') }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>
+          <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-grow container mx-auto px-4 py-10 space-y-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-3xl font-bold text-gray-800 mb-1">Monthly HSE Reports</h1>
+        <p class="text-gray-600 text-sm">Excel-style monthly HSE submission (lagging + leading indicators).</p>
+      </div>
+      <a href="{{ url_for('con_hse_reports_excel_new') }}"
+         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm shadow">
+        <i data-feather="plus" class="w-4 h-4"></i>
+        New Monthly HSE Report
+      </a>
+    </div>
+
+    {% set rows = rows or [] %}
+    {% if rows|length == 0 %}
+      <div class="bg-white rounded-xl shadow p-8 text-center text-gray-500">
+        No monthly HSE reports yet.
+      </div>
+    {% else %}
+      <div class="bg-white rounded-xl shadow overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium">Month</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium">Year</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium">Contractor</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium">Project</th>
+              <th class="px-4 py-3 text-left text-gray-600 font-medium">Created</th>
+              <th class="px-4 py-3 text-right text-gray-600 font-medium">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+            <tr class="border-t border-gray-100 hover:bg-gray-50">
+              <td class="px-4 py-3">{{ r.month or '—' }}</td>
+              <td class="px-4 py-3">{{ r.year or '—' }}</td>
+              <td class="px-4 py-3">{{ r.contractor or '—' }}</td>
+              <td class="px-4 py-3">{{ r.project_name or '—' }}</td>
+              <td class="px-4 py-3">
+                {% if r.created_at %}
+                  {{ r.created_at.strftime('%Y-%m-%d') }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td class="px-4 py-3 text-right">
+                <div class="inline-flex gap-2">
+                  <a href="{{ url_for('con_hse_reports_excel_detail', header_id=r.id) }}"
+                     class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-gray-50">
+                    <i data-feather="edit-3" class="w-4 h-4"></i> Edit
+                  </a>
+                  <!-- Export button -->
+                  <a href="{{ url_for('con_hse_reports_excel_export', header_id=r.id) }}"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded border text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                  <i data-feather="download" class="w-4 h-4"></i> Export
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </main>
+
+  <footer class="bg-gray-800 text-white py-8 text-center">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE & Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>feather.replace();</script>
+</body>
+</html>

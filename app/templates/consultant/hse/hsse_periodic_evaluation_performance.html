@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Periodic Evaluation of Contractor HSSE Performance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <style>
+    .score-radio input[type="radio"] { width: 1.1rem; height: 1.1rem; }
+    .sig-canvas {
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      border-radius: 0.5rem;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center">
+        <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4" />
+        <h1 class="text-2xl font-bold text-gray-800">Consultant Portal</h1>
+      </div>
+      <nav>
+        <ul class="flex space-x-6">
+          <li><a href="{{ url_for('consultant_home') }}" class="text-gray-600 hover:text-blue-600">Home</a></li>
+          <li><a href="{{ url_for('con_hse_home') }}" class="text-blue-600 font-medium">HSE</a></li>
+          <li><a href="{{ url_for('consultant_quality_home') }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>
+          <li><a href="{{ url_for('con_requests_index') if 'con_requests_index' in request.app.url_path_for.__self__.routes_map else '/consultant/requests' }}" class="text-gray-600 hover:text-blue-600">My Requests</a></li>
+          <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- form -->
+  <form
+    method="post"
+    action="{% if evaluation %}{{ url_for('con_hsse_eval_update', eval_id=evaluation.id) }}{% else %}{{ url_for('con_hsse_eval_create') }}{% endif %}"
+    class="flex-grow"
+  >
+    <main class="container mx-auto px-4 py-10 space-y-8">
+      <div class="mb-4">
+        <h1 class="text-3xl font-bold text-gray-800 mb-1">
+          Periodic Evaluation of Contractor HSSE Performance
+        </h1>
+        <p class="text-gray-600 text-sm">تقييم أداء المقاول في الصحة والسلامة بشكل دوري</p>
+      </div>
+
+      <!-- General Information -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-semibold mb-4">General Information / البيانات العامة</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Contract No. / رقم العقد</label>
+            <input name="contract_no" value="{{ evaluation.contract_no if evaluation else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Contractor Name / اسم المقاول</label>
+            <input name="contractor_name" value="{{ evaluation.contractor_name if evaluation else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Project Name / اسم المشروع</label>
+            <input name="project_name" value="{{ evaluation.project_name if evaluation else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Site / Work Location / الموقع</label>
+            <input name="site_name" value="{{ evaluation.site_name if evaluation else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Cluster / القطاع</label>
+            <input name="cluster" value="{{ evaluation.cluster if evaluation else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Employees Number of / عدد العمال</label>
+            <input name="total_employees" type="number" value="{{ evaluation.total_employees if evaluation and evaluation.total_employees else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <!-- new single field -->
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Evaluation Period / فترة التقييم</label>
+            <input name="evaluation_period" value="{{ evaluation.evaluation_period if evaluation else '' }}" placeholder="e.g. 1 month, Nov 2025" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">CBU / WSA</label>
+            <input name="cbu_wsa" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Evaluation table -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-semibold mb-4">Implementation of HSE Key Elements / تطبيق عناصر السلامة</h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm border">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left w-2/5">Item / البند</th>
+                <th class="px-3 py-2 text-center w-1/6">0</th>
+                <th class="px-3 py-2 text-center w-1/6">5</th>
+                <th class="px-3 py-2 text-center w-1/6">10</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% set qtexts = [
+                ("1) On-site Safety Representative", "1)هل يوجد ممثل سلامة متفرغ ومؤهل بمواقع العمل طوال فترة تنفيذ المشروع؟", "q1_score"),
+                ("2) Implement Risk assessment and control", "2)هل يطبق المقاول برنامج تقييم المخاطر ووضع التدابير اللازمة للسيطرة عليها؟", "q2_score"),
+                ("3) Reporting and investigating incidents", "3)هل  المقاول متقيد وملتزم بالإبلاغ عن الحوادث والتحقيق فيها؟", "q3_score"),
+                ("4) Implement health and safety inspections", "4)هل ينفذ المقاول جولات التفتيش الاستباقية لمنع وقوع الحوادث؟", "q4_score"),
+                ("5) Implement corrective actions of the deficiencies", "5)هل المقاول متجاوب في تنفيذ الإجراءات التصحيحية لمعالجة الملاحظات؟", "q5_score"),
+                ("6) Apply of a permit to work system", "6)هل المقاول ملتزم بتطبيق نظام تصاريح العمل للأعمال عالية الخطورة بالمشروع؟", "q6_score"),
+                ("7) Holding toolbox and Meetings", "7)هل المقاول ينفذ برامج توعية للعاملين ؟", "q7_score"),
+                ("8) Supply of all personal protective requirement", "8)هل قام المقاول بتأمين جميع متطلبات الحماية الشخصية لجميع العاملين بالمشروع؟", "q8_score"),
+                ("9) All workers (including subcontractor workers) wearing PPE’s", "9)هل العاملين و (عمال مقاولي الباطن) ملتزمون باستخدام أدوات السلامة الشخصية؟", "q9_score"),
+                ("10) Use of Safety Site Signage", "10)هل قام المقاول باستخدام لوحات ولافتات السلامة بموقع العمل بالشكل السليم؟", "q10_score"),
+              ] %}
+              {% for en, ar, field in qtexts %}
+              {% set selected = evaluation[field] if evaluation else None %}
+              <tr class="border-t">
+                <td class="px-3 py-2">
+                  <p class="font-medium">{{ en }}</p>
+                  <p class="text-xs text-gray-500">{{ ar }}</p>
+                </td>
+                <td class="px-3 py-2 text-center score-radio">
+                  <input type="radio" name="{{ field }}" value="0"
+                         {% if selected == 0 %}checked{% endif %}
+                         onclick="recalcTotal()" />
+                </td>
+                <td class="px-3 py-2 text-center score-radio">
+                  <input type="radio" name="{{ field }}" value="5"
+                         {% if selected == 5 %}checked{% endif %}
+                         onclick="recalcTotal()" />
+                </td>
+                <td class="px-3 py-2 text-center score-radio">
+                  <input type="radio" name="{{ field }}" value="10"
+                         {% if selected == 10 %}checked{% endif %}
+                         onclick="recalcTotal()" />
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-4 flex items-center justify-end gap-4">
+          <label class="text-sm font-medium">Total / المجموع</label>
+          <input id="total_score" name="total_score" readonly
+                 value="{{ evaluation.total_score if evaluation and evaluation.total_score else '' }}"
+                 class="w-28 text-right border rounded-lg px-3 py-2 font-semibold" />
+        </div>
+      </section>
+
+      <!-- Overall -->
+<section class="bg-white rounded-xl shadow p-6 space-y-4">
+  <h2 class="text-lg font-semibold">Overall / التقييم العام</h2>
+
+  <!-- Satisfactory? -->
+  <div class="flex flex-col md:flex-row md:items-center gap-4">
+    <p class="text-sm font-medium">
+      Did the contractor achieve satisfactory performance? <br>
+      <span class="text-xs text-gray-500">هل كان أداء المقاول طوال الفترة المنقضية مرضي؟</span>
+    </p>
+    <div class="flex gap-6">
+      <label class="inline-flex items-center gap-2 text-sm">
+        <input type="radio" name="satisfactory" value="1"
+               {% if evaluation and evaluation.satisfactory %}checked{% endif %}>
+        <span>Yes / نعم</span>
+      </label>
+      <label class="inline-flex items-center gap-2 text-sm">
+        <input type="radio" name="satisfactory" value="0"
+               {% if evaluation and evaluation.satisfactory is not none and not evaluation.satisfactory %}checked{% endif %}>
+        <span>No / لا</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Remarks -->
+  <div>
+    <label class="block text-sm text-gray-600 mb-1">
+      Any specific issues or concerns with the contractor <br>
+      <span class="text-xs text-gray-400">جوانب التقصير من المقاول (إن وجدت)</span>
+    </label>
+    <textarea
+      name="remarks"
+      rows="4"
+      class="w-full border rounded-lg px-3 py-2 text-sm"
+    >{{ evaluation.remarks if evaluation and evaluation.remarks else '' }}</textarea>
+  </div>
+
+  <!-- Review Status -->
+  <div class="pt-4 border-t border-gray-100 mt-2">
+    <label class="block text-sm text-gray-600 mb-2">
+      Status of this evaluation / حالة هذا التقييم
+    </label>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+      <label class="inline-flex items-center gap-2">
+        <input type="radio" name="status" value="APPROVED"
+               {% if evaluation and evaluation.status == 'APPROVED' %}checked{% endif %}>
+        <span>Approved / مقبول</span>
+      </label>
+
+      <label class="inline-flex items-center gap-2">
+        <input type="radio" name="status" value="APPROVED_WITH_COMMENTS"
+               {% if evaluation and evaluation.status == 'APPROVED_WITH_COMMENTS' %}checked{% endif %}>
+        <span>Approved with comments / مقبول مع ملاحظات</span>
+      </label>
+
+      <label class="inline-flex items-center gap-2">
+        <input type="radio" name="status" value="COMPLY_COMMENTS_AND_RESUBMIT"
+               {% if evaluation and evaluation.status == 'COMPLY_COMMENTS_AND_RESUBMIT' %}checked{% endif %}>
+        <span>Resubmit with comments / يرجى التصحيح وإعادة التقديم</span>
+      </label>
+
+      <label class="inline-flex items-center gap-2">
+        <input type="radio" name="status" value="REJECTED"
+               {% if evaluation and evaluation.status == 'REJECTED' %}checked{% endif %}>
+        <span>Rejected / مرفوض</span>
+      </label>
+    </div>
+    <p class="mt-2 text-xs text-gray-500">
+      If no option is selected, the evaluation will be treated as <strong>Under Review</strong>.
+    </p>
+  </div>
+</section>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">
+            Any specific issues or concerns with the contractor <br>
+            <span class="text-xs text-gray-400">جوانب التقصير من المقاول (إن وجدت)</span>
+          </label>
+          <textarea name="remarks" rows="4" class="w-full border rounded-lg px-3 py-2 text-sm">{{ evaluation.remarks if evaluation and evaluation.remarks else '' }}</textarea>
+        </div>
+      </section>
+
+      <!-- Sign-off -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-semibold mb-4">Sign-off / التوقيع</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Name / مختص السلامة</label>
+            <input name="evaluator_name" value="{{ evaluation.evaluator_name if evaluation else (user.name if user else '') }}" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Date / التاريخ</label>
+            <input name="sign_date" type="date"
+                   value="{{ evaluation.created_at.date() if evaluation and evaluation.created_at else '' }}"
+                   class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="md:w-2/3">
+          <label class="block text-sm text-gray-600 mb-2">Signature / التوقيع</label>
+          <canvas id="hsseSignatureCanvas" class="sig-canvas w-full h-40"></canvas>
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button" id="hsseSignatureClear" class="px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">
+              Clear
+            </button>
+            <span class="text-xs text-gray-500">Sign inside the box.</span>
+          </div>
+          <input type="hidden" name="signature_data" id="hsseSignatureData" value="{{ evaluation.signature_data if evaluation and evaluation.signature_data else '' }}">
+        </div>
+      </section>
+    </main>
+
+    <div class="flex justify-end gap-3 container mx-auto px-4 pb-10">
+      <a href="{{ url_for('con_hsse_eval_index') }}" class="px-4 py-2 rounded-lg border bg-white text-sm">Back</a>
+      <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm">Save</button>
+    </div>
+  </form>
+
+  <footer class="bg-gray-800 text-white py-8 text-center mt-auto">
+    <p class="text-gray-400 text-sm">&copy; 2025 HSE & Quality Management System. All rights reserved.</p>
+  </footer>
+
+  <script>
+    feather.replace();
+
+    function recalcTotal() {
+      const fields = ["q1_score","q2_score","q3_score","q4_score","q5_score","q6_score","q7_score","q8_score","q9_score","q10_score"];
+      let sum = 0;
+      fields.forEach(f => {
+        const el = document.querySelector('input[name="'+f+'"]:checked');
+        if (el) sum += parseInt(el.value, 10);
+      });
+      document.getElementById("total_score").value = sum;
+    }
+    recalcTotal();
+
+    // signature pad
+    (function makeSigPad() {
+      const canvas = document.getElementById('hsseSignatureCanvas');
+      const clearBtn = document.getElementById('hsseSignatureClear');
+      const hidden = document.getElementById('hsseSignatureData');
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      let drawing = false, last = null;
+
+      function resize() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * ratio;
+        canvas.height = rect.height * ratio;
+        ctx.scale(ratio, ratio);
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#111827';
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function pos(e) {
+        const r = canvas.getBoundingClientRect();
+        if (e.touches && e.touches[0]) {
+          return { x: e.touches[0].clientX - r.left, y: e.touches[0].clientY - r.top };
+        }
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+
+      function start(e){ drawing = true; last = pos(e); e.preventDefault(); }
+      function move(e){
+        if (!drawing) return;
+        const p = pos(e);
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        last = p;
+        hidden.value = canvas.toDataURL('image/png');
+        e.preventDefault();
+      }
+      function end(e){ drawing = false; e.preventDefault(); }
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      canvas.addEventListener('mouseup', end);
+      canvas.addEventListener('mouseleave', end);
+      canvas.addEventListener('touchstart', start, {passive:false});
+      canvas.addEventListener('touchmove', move, {passive:false});
+      canvas.addEventListener('touchend', end, {passive:false});
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          hidden.value = '';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

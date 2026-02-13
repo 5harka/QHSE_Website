@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>HSE Observation Record</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <style>
+    .sig-canvas { border:1px solid #e5e7eb; background:#fff; border-radius:.5rem; touch-action:none; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+<header class="bg-white shadow-sm">
+  <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+    <div class="flex items-center">
+      <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="h-12 mr-4" />
+      <h1 class="text-2xl font-bold text-gray-800">Consultant Portal</h1>
+    </div>
+    <nav>
+      <ul class="flex space-x-6">
+        <li><a href="{{ url_for('consultant_home') }}" class="text-gray-600 hover:text-blue-600">Home</a></li>
+        <li><a href="{{ url_for('con_hse_home') }}" class="text-blue-600 font-medium">HSE</a></li>
+        <li><a href="{{ url_for('consultant_quality_home') }}" class="text-gray-600 hover:text-blue-600">Quality</a></li>
+        <li><a href="{{ url_for('con_requests_index') if 'con_requests_index' in request.app.url_path_for.__self__.routes_map else '/consultant/requests' }}" class="text-gray-600 hover:text-blue-600">My Requests</a></li>
+        <li><a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600">Logout</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<form method="post"
+      action="{% if item %}{{ url_for('con_hse_observation_update', obs_id=item.id) }}{% else %}{{ url_for('con_hse_observation_create') }}{% endif %}"
+      class="flex-grow">
+  <main class="container mx-auto px-4 py-10 space-y-8">
+    <div class="mb-4">
+      <h1 class="text-3xl font-bold text-gray-800 mb-1">HSE Observation Record</h1>
+      <p class="text-gray-600 text-sm">PMF-017-HSE-012_02</p>
+      {% if item and item.status == 'CLOSED' %}
+        <p class="mt-2 text-sm text-gray-700 bg-gray-100 inline-block px-3 py-1 rounded">
+          <i data-feather="lock" class="w-4 h-4 inline-block mr-1"></i>
+          Closed on {{ item.closed_at.strftime('%Y-%m-%d') if item.closed_at else '' }} — days are frozen.
+        </p>
+      {% endif %}
+    </div>
+
+    <!-- General -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">General</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div><label class="block text-sm text-gray-600 mb-1">Obs Ref</label>
+          <input name="obs_ref" value="{{ item.obs_ref if item else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Date Raised</label>
+          <input type="date" name="date_raised" value="{{ item.date_raised if item and item.date_raised else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Cluster</label>
+          <input name="cluster" value="{{ item.cluster if item else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Directorate / CBU</label>
+          <input name="directorate_cbu" value="{{ item.directorate_cbu if item else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Project Name</label>
+          <input name="project_name" value="{{ item.project_name if item else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Project No.</label>
+          <input name="project_no" value="{{ item.project_no if item else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Supervising Consultant</label>
+          <input name="supervising_consultant" value="{{ item.supervising_consultant if item else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Contractor</label>
+          <input name="contractor" value="{{ item.contractor if item else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Location Visited</label>
+          <input name="location_visited" value="{{ item.location_visited if item else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Observer</label>
+          <input name="observer" value="{{ item.observer if item else (user.name if user else '') }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+      </div>
+    </section>
+
+    <!-- 1) Observation -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">1) Observation</h2>
+      <p class="text-xs text-gray-500 mb-2">Describe the requirement, failure, evidence, and potential project/process implications.</p>
+      <textarea name="observation_text" rows="5" class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.observation_text if item else '' }}</textarea>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div><label class="block text-sm text-gray-600 mb-1">Name</label>
+          <input name="observation_sign_name" value="{{ item.observation_sign_name if item else (user.name if user else '') }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input type="date" name="observation_sign_date" value="{{ item.observation_sign_date if item and item.observation_sign_date else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div class="md:col-span-1">
+          <label class="block text-sm text-gray-600 mb-2">Signature</label>
+          <canvas id="sigObs" class="sig-canvas w-full h-28"></canvas>
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button" data-target="sigObs" class="js-sig-clear px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">Clear</button>
+            <span class="text-xs text-gray-500">Sign inside the box.</span>
+          </div>
+          <input type="hidden" name="observation_signature_data" id="sigObsData" value="{{ item.observation_signature_data if item else '' }}">
+        </div>
+      </div>
+    </section>
+
+    <!-- 2) Root Cause -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">2) Root Cause (by Contractor)</h2>
+      <textarea name="root_cause" rows="4" class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.root_cause if item else '' }}</textarea>
+    </section>
+
+    <!-- 3) Corrective Action -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">3) Corrective Action (by Contractor)</h2>
+      <textarea name="corrective_action" rows="4" class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.corrective_action if item else '' }}</textarea>
+    </section>
+
+    <!-- 4) Preventive Action -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">4) Preventive Action (if applicable)</h2>
+      <textarea name="preventive_action" rows="4" class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.preventive_action if item else '' }}</textarea>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div><label class="block text-sm text-gray-600 mb-1">Proposed Action Date</label>
+          <input type="date" name="proposed_action_date" value="{{ item.proposed_action_date if item and item.proposed_action_date else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Contractor Name</label>
+          <input name="contractor_sign_name" value="{{ item.contractor_sign_name if item else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Contractor Signature</label>
+          <canvas id="sigCtr" class="sig-canvas w-full h-28"></canvas>
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button" data-target="sigCtr" class="js-sig-clear px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">Clear</button>
+            <span class="text-xs text-gray-500">Sign inside the box.</span>
+          </div>
+          <input type="hidden" name="contractor_signature_data" id="sigCtrData" value="{{ item.contractor_signature_data if item else '' }}">
+        </div>
+        <div><label class="block text-sm text-gray-600 mb-1">Contractor Date</label>
+          <input type="date" name="contractor_sign_date" value="{{ item.contractor_sign_date if item and item.contractor_sign_date else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+      </div>
+    </section>
+
+    <!-- Consultant Approval -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">Consultant Approval</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Status</label>
+          <div class="grid grid-cols-1 gap-2 text-sm">
+            <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="APPROVED" {% if item and item.approval_status == 'APPROVED' %}checked{% endif %}>Approved</label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="APPROVED_WITH_COMMENTS" {% if item and item.approval_status == 'APPROVED_WITH_COMMENTS' %}checked{% endif %}>Approved with comments</label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="REJECTED" {% if item and item.approval_status == 'REJECTED' %}checked{% endif %}>Rejected</label>
+          </div>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Comments</label>
+          <textarea name="approval_comments" rows="3" class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.approval_comments if item else '' }}</textarea>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div><label class="block text-sm text-gray-600 mb-1">Name</label>
+          <input name="approval_name" value="{{ item.approval_name if item else (user.name if user else '') }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input type="date" name="approval_date" value="{{ item.approval_date if item and item.approval_date else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Signature</label>
+          <canvas id="sigApp" class="sig-canvas w-full h-28"></canvas>
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button" data-target="sigApp" class="js-sig-clear px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">Clear</button>
+            <span class="text-xs text-gray-500">Sign inside the box.</span>
+          </div>
+          <input type="hidden" name="approval_signature_data" id="sigAppData" value="{{ item.approval_signature_data if item else '' }}">
+        </div>
+      </div>
+    </section>
+
+    <!-- 5) Follow-up & Close-out -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">5) Follow-up & Close-out</h2>
+      <textarea name="followup_evidence" rows="4" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Evidence reviewed and confirmed corrective action taken">{{ item.followup_evidence if item else '' }}</textarea>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Status</label>
+          <div class="grid grid-cols-1 gap-2 text-sm">
+            <label class="inline-flex items-center gap-2"><input type="radio" name="followup_status" value="APPROVED" {% if item and item.followup_status == 'APPROVED' %}checked{% endif %}>Approved</label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="followup_status" value="APPROVED_WITH_COMMENTS" {% if item and item.followup_status == 'APPROVED_WITH_COMMENTS' %}checked{% endif %}>Approved with comments</label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="followup_status" value="REJECTED" {% if item and item.followup_status == 'REJECTED' %}checked{% endif %}>Rejected</label>
+          </div>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Comments</label>
+          <textarea name="followup_comments" rows="3" class="w-full border rounded-lg px-3 py-2 text-sm">{{ item.followup_comments if item else '' }}</textarea>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div><label class="block text-sm text-gray-600 mb-1">Name</label>
+          <input name="followup_name" value="{{ item.followup_name if item else (user.name if user else '') }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div><label class="block text-sm text-gray-600 mb-1">Date</label>
+          <input type="date" name="followup_date" value="{{ item.followup_date if item and item.followup_date else '' }}" class="w-full border rounded-lg px-3 py-2 text-sm"/></div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-2">Signature</label>
+          <canvas id="sigFup" class="sig-canvas w-full h-28"></canvas>
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button" data-target="sigFup" class="js-sig-clear px-3 py-1.5 border rounded text-gray-700 hover:bg-gray-50">Clear</button>
+            <span class="text-xs text-gray-500">Sign inside the box.</span>
+          </div>
+          <input type="hidden" name="followup_signature_data" id="sigFupData" value="{{ item.followup_signature_data if item else '' }}">
+        </div>
+      </div>
+    </section>
+
+    <!-- Access / Visibility -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">Access</h2>
+      <p class="text-xs text-gray-500 mb-2">
+        Choose whether this record is visible to other consultants. (Contractor items are always public.)
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="col-span-1">
+          <label class="block text-sm text-gray-600 mb-2">Visibility</label>
+          <label class="inline-flex items-center gap-2 mr-4">
+            <input type="radio" name="access" value="PUBLIC"
+                   {% if not item or (item and (item.access or 'PUBLIC') == 'PUBLIC') %}checked{% endif %}>
+            Public
+          </label>
+          <label class="inline-flex items-center gap-2">
+            <input type="radio" name="access" value="PRIVATE"
+                   {% if item and item.access == 'PRIVATE' %}checked{% endif %}>
+            Private (consultant-only)
+          </label>
+        </div>
+        <div class="col-span-2 text-xs text-gray-600">
+          <ul class="list-disc ml-5 space-y-1">
+            <li><strong>Public:</strong> visible to all consultants. (Contractor items are always public.)</li>
+            <li><strong>Private:</strong> visible only to you (and admins, if any).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Record Status (Open/Closed) -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">Record Status</h2>
+      <div class="text-sm text-gray-700">
+        <label class="inline-flex items-center gap-2 mr-6">
+          <input type="radio" name="is_closed" value="0" {% if not item or (item and not item.is_closed) %}checked{% endif %}>
+          Open (days counter is active)
+        </label>
+        <label class="inline-flex items-center gap-2">
+          <input type="radio" name="is_closed" value="1" {% if item and item.is_closed %}checked{% endif %}>
+          Closed (freeze days)
+        </label>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="flex justify-end gap-3 container mx-auto px-4 pb-10">
+    <a href="{{ url_for('con_hse_observation_index') }}" class="px-4 py-2 rounded-lg border bg-white text-sm">Back</a>
+    <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm">Save</button>
+  </div>
+</form>
+
+<footer class="bg-gray-800 text-white py-8 text-center mt-auto">
+  <p class="text-gray-400 text-sm">&copy; 2025 HSE & Quality Management System. All rights reserved.</p>
+</footer>
+
+<script>
+  feather.replace();
+
+  // Signature pad helper
+  (function makeSigPad(idCanvas, idHidden){
+    const canvas = document.getElementById(idCanvas);
+    const hidden = document.getElementById(idHidden);
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let drawing=false, last=null;
+
+    function resize(){
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.scale(ratio, ratio);
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#111827';
+    }
+    resize(); window.addEventListener('resize', resize);
+
+    function pos(e){
+      const r = canvas.getBoundingClientRect();
+      if(e.touches && e.touches[0]) return {x:e.touches[0].clientX - r.left, y:e.touches[0].clientY - r.top};
+      return {x:e.clientX - r.left, y:e.clientY - r.top};
+    }
+    function start(e){ drawing=true; last=pos(e); e.preventDefault(); }
+    function move(e){
+      if(!drawing) return;
+      const p = pos(e);
+      ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+      last=p; hidden.value = canvas.toDataURL('image/png'); e.preventDefault();
+    }
+    function end(e){ drawing=false; e.preventDefault(); }
+    canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move);
+    canvas.addEventListener('mouseup', end); canvas.addEventListener('mouseleave', end);
+    canvas.addEventListener('touchstart', start, {passive:false});
+    canvas.addEventListener('touchmove', move, {passive:false});
+    canvas.addEventListener('touchend', end, {passive:false});
+  });
+
+  // init pads
+  (function(){ makeSigPad && makeSigPad("sigObs","sigObsData"); })();
+  (function(){ makeSigPad && makeSigPad("sigCtr","sigCtrData"); })();
+  (function(){ makeSigPad && makeSigPad("sigApp","sigAppData"); })();
+  (function(){ makeSigPad && makeSigPad("sigFup","sigFupData"); })();
+
+  // clear buttons
+  (function(){
+    document.querySelectorAll(".js-sig-clear").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const id = btn.getAttribute("data-target");
+        const canvas = document.getElementById(id);
+        const hidden = document.getElementById(id+"Data");
+        if(canvas && hidden){
+          const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
+          hidden.value="";
+        }
+      });
+    });
+  })();
+</script>
+</body>
+</html>

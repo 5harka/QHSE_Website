@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+SQLAlchemy>=2.0
+pyodbc
+passlib[bcrypt]
+itsdangerous
+jinja2

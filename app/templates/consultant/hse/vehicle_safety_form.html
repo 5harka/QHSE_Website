@@ -1,0 +1,602 @@
+{# app/templates/consultant/hse/vehicle_safety_form.html #}
+{% set R = record %}
+{% set is_contractor = (role is defined and role == 'contractor') %}
+{% set read_only = (read_only is defined and read_only) %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vehicle Safety Checklist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <style>
+    .sig-canvas { border: 1px solid #e5e7eb; background: #fff; border-radius: 0.5rem; touch-action: none; }
+    .choice-radio input[type="radio"]{ width:1rem; height:1rem; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+{% if role == "consultant" %}
+  {% include "partials/_header_consultant.html" %}
+{% else %}
+  {% include "partials/_header_contractor.html" %}
+{% endif %}
+
+<form method="post"
+      enctype="multipart/form-data"
+      action="
+        {% if is_contractor %}
+          {% if R %}{{ url_for('ctr_vs_update', rec_id=R.id) }}{% else %}{{ url_for('ctr_vs_create') }}{% endif %}
+        {% else %}
+          {% if R %}{{ url_for('con_vs_update', rec_id=R.id) }}{% else %}{{ url_for('con_vs_create') }}{% endif %}
+        {% endif %}
+      "
+      class="flex-grow">
+
+  <main class="container mx-auto px-4 py-10 space-y-8">
+    <section class="mb-4">
+      <h1 class="text-3xl font-bold text-gray-800 mb-1">Vehicle Safety Checklist</h1>
+      <p class="text-gray-600 text-sm">قائمة التحقق لسلامة المركبات</p>
+    </section>
+
+    <!-- General Information -->
+    <section class="bg-white rounded-xl shadow p-6 space-y-4">
+      <div class="flex justify-between items-start gap-4">
+        <div class="flex-1">
+          <h2 class="text-lg font-semibold mb-4">General Information / البيانات العامة</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Sector</label>
+              <input name="sector" value="{{ R.sector if R else '' }}" {% if read_only %}disabled{% endif %}
+                     class="w-full border rounded-lg px-3 py-2 text-sm"/>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">WDS/CBU</label>
+              <input name="wds_cbu" value="{{ R.wds_cbu if R else '' }}" {% if read_only %}disabled{% endif %}
+                     class="w-full border rounded-lg px-3 py-2 text-sm"/>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Site</label>
+              <input name="site" value="{{ R.site if R else '' }}" {% if read_only %}disabled{% endif %}
+                     class="w-full border rounded-lg px-3 py-2 text-sm"/>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Supervision</label>
+              <input name="supervision" value="{{ R.supervision if R else '' }}" {% if read_only %}disabled{% endif %}
+                     class="w-full border rounded-lg px-3 py-2 text-sm"/>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Operator</label>
+              <input name="operator" value="{{ R.operator if R else '' }}" {% if read_only %}disabled{% endif %}
+                     class="w-full border rounded-lg px-3 py-2 text-sm"/>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Address</label>
+              <input name="address" value="{{ R.address if R else '' }}" {% if read_only %}disabled{% endif %}
+                     class="w-full border rounded-lg px-3 py-2 text-sm"/>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Vehicle Serial Number</label>
+              <input name="vehicle_serial_number" value="{{ R.vehicle_serial_number if R else '' }}" {% if read_only %}disabled{% endif %}
+                     class="w-full border rounded-lg px-3 py-2 text-sm"/>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Vehicle Type</label>
+              <input name="vehicle_type" value="{{ R.vehicle_type if R else '' }}" {% if read_only %}disabled{% endif %}
+                     class="w-full border rounded-lg px-3 py-2 text-sm"/>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">Inspection Date</label>
+              <input name="inspection_date" type="date"
+                     value="{{ R.inspection_date if R and R.inspection_date else '' }}"
+                     {% if read_only %}disabled{% endif %}
+                     class="w-full border rounded-lg px-3 py-2 text-sm"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- Access box (BSC-style) -->
+        {% if not is_contractor %}
+          <div class="w-56 bg-gray-50 border rounded-xl p-4">
+            <h3 class="text-sm font-semibold text-gray-700 mb-2">Sharing / Access</h3>
+            {% set current_access = (R.access if R and R.access else 'PUBLIC') %}
+            <select name="access" {% if read_only %}disabled{% endif %}
+                    class="w-full border rounded-lg px-2 py-1.5 text-sm">
+              <option value="PUBLIC" {% if current_access == 'PUBLIC' %}selected{% endif %}>Public</option>
+              <option value="PRIVATE" {% if current_access == 'PRIVATE' %}selected{% endif %}>Private</option>
+            </select>
+            <p class="mt-2 text-xs text-gray-500">
+              Public records can be seen by contractors. Private records are only visible to you.
+            </p>
+          </div>
+        {% else %}
+          <div class="w-56 bg-gray-50 border rounded-xl p-4">
+            <h3 class="text-sm font-semibold text-gray-700 mb-2">Sharing / Access</h3>
+            <div class="text-sm text-gray-700">Public</div>
+            <p class="mt-2 text-xs text-gray-500">
+              Contractor submissions are always Public.
+            </p>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    {% macro yesno_row(field, label_en, label_ar, value) -%}
+      <tr class="border-t">
+        <td class="px-3 py-2 align-top">
+          <p class="font-medium">{{ label_en }}</p>
+          <p class="text-xs text-gray-500">{{ label_ar }}</p>
+        </td>
+        {% for opt in ['YES','NO','NA'] %}
+        <td class="px-3 py-2 text-center choice-radio">
+          <label class="inline-flex items-center gap-1 text-xs">
+            <input type="radio" name="{{field}}" value="{{opt}}"
+                   {% if value == opt %}checked{% endif %}
+                   {% if read_only %}disabled{% endif %}/> <span>{{opt}}</span>
+          </label>
+        </td>
+        {% endfor %}
+      </tr>
+    {%- endmacro %}
+
+    <!-- Requirements -->
+    <section class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-4">Vehicle Safety Requirements / متطلبات السلامة</h2>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm border">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-3 py-2 text-left w-2/3">Item / البند</th>
+              <th class="px-3 py-2 text-center">YES</th>
+              <th class="px-3 py-2 text-center">NO</th>
+              <th class="px-3 py-2 text-center">N/A</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ yesno_row('vs1',  'Have precautions been established to address driving in adverse climates, foul weather conditions, difficult/challenging locations, and driving at night?',
+                         'هل تم وضع احتياطات لمعالجة القيادة في المناخات القاسية، ظروف الطقس السيئة، المواقع الصعبة/المليئة بالتحديات، والقيادة ليلاً؟',  R.vs1  if R else None) }}
+            {{ yesno_row('vs2',  'Are pedestrian routes established on the site to provide safe access to and from the parking, lay-down, and work areas for employees?',
+                         'هل تم إنشاء مسارات للمشاة في الموقع لتوفير وصول آمن من وإلى مواقف السيارات، مناطق التخزين، ومناطق العمل للموظفين؟',  R.vs2  if R else None) }}
+            {{ yesno_row('vs3',  'Have pedestrian-only areas – from which vehicles are completely excluded – been established where necessary?',
+                         'هل تم إنشاء مناطق خاصة بالمشاة فقط – يتم استبعاد المركبات منها تمامًا – عند الضرورة؟',  R.vs3  if R else None) }}
+            {{ yesno_row('vs4',  'Are pedestrian routes clearly separated from vehicle routes with fencing, temporary barricades or other suitable means, excluding flagging?',
+                         'هل تم فصل مسارات المشاة عن مسارات المركبات بوضوح باستخدام الأسوار أو الحواجز المؤقتة أو وسائل مناسبة أخرى (باستثناء الرايات)؟',  R.vs4  if R else None) }}
+            {{ yesno_row('vs5',  'Are pedestrian routes wide enough to safely accommodate the volume of employees likely to use them during peak times?',
+                         'هل مسارات المشاة واسعة بما يكفي لاستيعاب عدد الموظفين المتوقع استخدامها في أوقات الذروة بشكل آمن؟',  R.vs5  if R else None) }}
+            {{ yesno_row('vs6',  'Are pedestrian routes free from obstructions and have safe and even footing?',
+                         'هل مسارات المشاة خالية من العوائق ولها أرضية آمنة ومستوية؟',  R.vs6  if R else None) }}
+            {{ yesno_row('vs7',  'Are pedestrian routes clearly signed/marked?',
+                         'هل مسارات المشاة محددة/مميزة بوضوح بالعلامات؟',  R.vs7  if R else None) }}
+            {{ yesno_row('vs8',  'Do pedestrian routes provide safe crossings for personnel?',
+                         'هل توفر مسارات المشاة معابر آمنة للأفراد؟',  R.vs8  if R else None) }}
+            {{ yesno_row('vs9',  'Are traffic control measures considered in locations where a large number of employees cross busy vehicle routes?',
+                         'هل تم النظر في تدابير التحكم المروري في المواقع التي يعبر فيها عدد كبير من الموظفين طرق المركبات المزدحمة؟',  R.vs9  if R else None) }}
+            {{ yesno_row('vs10', 'Are all vehicle routes designed to avoid pedestrian routes?',
+                         'هل تم تصميم جميع مسارات المركبات لتجنب مسارات المشاة؟',  R.vs10 if R else None) }}
+            {{ yesno_row('vs11', 'Where applicable, have primary vehicle routes been set up to handle the most common vehicle movements?',
+                         'عند الاقتضاء، هل تم إعداد الطرق الرئيسية للمركبات للتعامل مع الحركات الأكثر شيوعًا؟',  R.vs11 if R else None) }}
+            {{ yesno_row('vs12', 'Where risks are high due to volume and types of vehicles operating in a specific area/route, are control measures utilized?',
+                         'في المناطق/المسارات التي يكون فيها الخطر مرتفعًا بسبب حجم ونوع المركبات، هل يتم استخدام تدابير التحكم المناسبة؟',  R.vs12 if R else None) }}
+            {{ yesno_row('vs13', 'Do vehicle routes minimize the need for reversing operations through use of one-way systems and turning points?',
+                         'هل تقلل مسارات المركبات الحاجة إلى الرجوع للخلف باستخدام أنظمة الاتجاه الواحد ونقاط الدوران؟',  R.vs13 if R else None) }}
+            {{ yesno_row('vs14', 'Do vehicle routes have firm surfaces, adequate drainage and appropriate profiles to allow for safe movement?',
+                         'هل تتمتع مسارات المركبات بسطح صلب وتصريف مناسب وشكل ملائم للسماح بالحركة الآمنة؟',  R.vs14 if R else None) }}
+            {{ yesno_row('vs15', 'Are vehicle routes clearly signed with hazard warnings and directions?',
+                         'هل مسارات المركبات محددة بوضوح بعلامات التحذير من المخاطر والتعليمات؟',  R.vs15 if R else None) }}
+            {{ yesno_row('vs16', 'Do vehicle routes indicate speed limits and speed control measures?',
+                         'هل تشير مسارات المركبات إلى حدود السرعة وتدابير التحكم بها؟',  R.vs16 if R else None) }}
+            {{ yesno_row('vs17', 'Is there controlled access at the entrance to the site?',
+                         'هل يوجد وصول محكوم عند مدخل الموقع؟',  R.vs17 if R else None) }}
+            {{ yesno_row('vs18', 'Are vehicle parking areas situated away from heavy equipment and construction activities?',
+                         'هل تقع مناطق وقوف السيارات بعيدًا عن المعدات الثقيلة وأنشطة البناء؟',  R.vs18 if R else None) }}
+            {{ yesno_row('vs19', 'Do parking locations provide safe access for vehicles and pedestrians?',
+                         'هل توفر أماكن وقوف السيارات وصولاً آمنًا للمركبات والمشاة؟',  R.vs19 if R else None) }}
+            {{ yesno_row('vs20', 'Are loading and lay-down areas located away from pedestrian-only areas?',
+                         'هل تقع مناطق التحميل والتخزين بعيدًا عن مناطق المشاة فقط؟',  R.vs20 if R else None) }}
+            {{ yesno_row('vs21', 'Do loading and lay-down areas have one-way systems and safe entrance/exit points?',
+                         'هل تحتوي مناطق التحميل والتخزين على أنظمة اتجاه واحد ونقاط دخول/خروج آمنة؟',  R.vs21 if R else None) }}
+            {{ yesno_row('vs22', 'Do loading and lay-down areas have sufficient room for vehicle movements?',
+                         'هل تحتوي مناطق التحميل والتخزين على مساحة كافية لحركة المركبات؟',  R.vs22 if R else None) }}
+            {{ yesno_row('vs23', 'Do loading and lay-down areas have adequate lighting and visibility aids?',
+                         'هل تحتوي مناطق التحميل والتخزين على إضاءة كافية ووسائل مساعدة للرؤية؟',  R.vs23 if R else None) }}
+            {{ yesno_row('vs24', 'Are welfare facilities located so employees are not required to cross vehicle routes?',
+                         'هل تقع مرافق الرفاهية بحيث لا يُطلب من الموظفين عبور طرق المركبات؟',  R.vs24 if R else None) }}
+            {{ yesno_row('vs25', 'Do drivers observe posted speed limits?',
+                         'هل يلتزم السائقون بالسرعات المحددة؟',  R.vs25 if R else None) }}
+            {{ yesno_row('vs26', 'Do drivers obey traffic signs and signals?',
+                         'هل يلتزم السائقون بعلامات وإشارات المرور؟',  R.vs26 if R else None) }}
+            {{ yesno_row('vs27', 'Are drivers prohibited from using communication devices while driving?',
+                         'هل يُمنع السائقون من استخدام أجهزة الاتصال أثناء القيادة؟',  R.vs27 if R else None) }}
+            {{ yesno_row('vs28', 'Do drivers yield to pedestrians at crossings?',
+                         'هل يمنح السائقون الأولوية للمشاة عند المعابر؟',  R.vs28 if R else None) }}
+            {{ yesno_row('vs29', 'Do drivers and passengers wear seatbelts?',
+                         'هل يرتدي السائقون والركاب أحزمة الأمان؟',  R.vs29 if R else None) }}
+            {{ yesno_row('vs30', 'Do vehicles stop completely to load/unload passengers?',
+                         'هل تتوقف المركبات تمامًا عند تحميل/إنزال الركاب؟',  R.vs30 if R else None) }}
+            {{ yesno_row('vs31', 'Do drivers park only in designated areas?',
+                         'هل يوقف السائقون سياراتهم في الأماكن المخصصة فقط؟',  R.vs31 if R else None) }}
+            {{ yesno_row('vs32', 'Do drivers avoid parking in congested/heavy equipment areas?',
+                         'هل يتجنب السائقون الوقوف في المناطق المزدحمة أو حيث تعمل المعدات الثقيلة؟',  R.vs32 if R else None) }}
+            {{ yesno_row('vs33', 'Is physical protection provided for personnel guiding vehicles?',
+                         'هل يتم توفير حماية مادية للأفراد الذين يوجهون المركبات؟',  R.vs33 if R else None) }}
+            {{ yesno_row('vs34', 'Do traffic watches have lighting devices at night or dim areas?',
+                         'هل يملك مراقبو المرور أجهزة إضاءة في الليل أو الأماكن المظلمة؟',  R.vs34 if R else None) }}
+            {{ yesno_row('vs35', 'Do traffic watches stay in protected areas unless relieved?',
+                         'هل يبقى مراقبو المرور في المناطق المحمية ما لم يتم استبدالهم؟',  R.vs35 if R else None) }}
+            {{ yesno_row('vs36', 'Is shelter provided for traffic watches from weather extremes?',
+                         'هل يتم توفير مأوى لمراقبي المرور لحمايتهم من الظروف الجوية القاسية؟',  R.vs36 if R else None) }}
+            {{ yesno_row('vs37', 'Do traffic watches refrain from using mobile phones when guiding vehicles?',
+                         'هل يمتنع مراقبو المرور عن استخدام الهواتف المحمولة أثناء توجيه المركبات؟',  R.vs37 if R else None) }}
+            {{ yesno_row('vs38', 'Are reversing alarms fitted to heavy vehicles and working?',
+                         'هل توجد أجهزة إنذار للرجوع للخلف في المركبات الثقيلة وتعمل بشكل سليم؟',  R.vs38 if R else None) }}
+            {{ yesno_row('vs39', 'Do heavy vehicles have mirrors/cameras to eliminate blind spots?',
+                         'هل تحتوي المركبات الثقيلة على مرايا/كاميرات لتقليل النقاط العمياء؟',  R.vs39 if R else None) }}
+            {{ yesno_row('vs40', 'Are vehicles inspected for overloading before entering/exiting site?',
+                         'هل يتم فحص المركبات من التحميل الزائد قبل دخول/خروج الموقع؟',  R.vs40 if R else None) }}
+            {{ yesno_row('vs41', 'Is a daily inspection sheet completed by drivers/operators?',
+                         'هل يتم استكمال نموذج فحص يومي من قبل السائقين/المشغلين؟',  R.vs41 if R else None) }}
+            {{ yesno_row('vs42', 'Does checklist identify safety-critical elements making equipment unfit?',
+                         'هل يحدد النموذج اليومي العناصر الحرجة للسلامة التي تجعل المعدة غير صالحة للخدمة؟',  R.vs42 if R else None) }}
+            {{ yesno_row('vs43', 'Is equipment with safety defects taken out of service immediately?',
+                         'هل يتم إخراج المعدات ذات العيوب الحرجة للسلامة من الخدمة فورًا؟',  R.vs43 if R else None) }}
+            {{ yesno_row('vs44', 'Do all vehicles have seatbelts for all passengers?',
+                         'هل تحتوي جميع المركبات على أحزمة أمان لجميع الركاب؟',  R.vs44 if R else None) }}
+            {{ yesno_row('vs45', 'Do employees use caution when loading/unloading vehicles?',
+                         'هل يستخدم الموظفون الحذر عند تحميل/تفريغ المركبات؟',  R.vs45 if R else None) }}
+            {{ yesno_row('vs46', 'Are vehicles equipped with minimum-required safety equipment?',
+                         'هل المركبات مجهزة بمتطلبات السلامة الأساسية؟',  R.vs46 if R else None) }}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sign-off -->
+    <section class="bg-white rounded-xl shadow p-6 space-y-6">
+      <h2 class="text-lg font-semibold">Sign-off / التوقيع</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <div>
+          <h3 class="font-medium mb-3">Inspector / القائم بأعمال التفتيش</h3>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <input name="inspector_name" placeholder="Name"
+                   value="{% if R and R.inspector_name %}{{ R.inspector_name }}{% elif user and user.name %}{{ user.name }}{% else %}{% endif %}"
+                   {% if read_only %}disabled{% endif %}
+                   class="border rounded px-3 py-2 text-sm">
+            <input name="inspector_title" placeholder="Title" value="{{ R.inspector_title if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="border rounded px-3 py-2 text-sm">
+            <input type="date" name="inspector_date" value="{{ R.inspector_date if R and R.inspector_date else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="border rounded px-3 py-2 text-sm col-span-2">
+          </div>
+
+          {% if not read_only %}
+            <canvas id="inspectorSig" class="sig-canvas w-full h-40"></canvas>
+            <div class="mt-2 flex items-center gap-3">
+              <button type="button" data-target="inspectorSig" class="sig-clear px-3 py-1.5 border rounded">Clear</button>
+              <span class="text-xs text-gray-500">Sign inside the box.</span>
+            </div>
+          {% else %}
+            {% if R and R.inspector_signature_data %}
+              <img src="{{ R.inspector_signature_data }}" class="w-full h-40 object-contain border rounded-lg bg-white" />
+            {% else %}
+              <p class="text-xs text-gray-500">Read-only view.</p>
+            {% endif %}
+          {% endif %}
+
+          <input type="hidden" name="inspector_signature_data" id="inspectorSigData"
+                 value="{{ R.inspector_signature_data if R and R.inspector_signature_data else '' }}">
+        </div>
+
+        <div>
+          <h3 class="font-medium mb-3">Site Responsible / مسؤول الموقع</h3>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <input name="site_resp_name" placeholder="Name" value="{{ R.site_resp_name if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="border rounded px-3 py-2 text-sm">
+            <input name="site_resp_title" placeholder="Title" value="{{ R.site_resp_title if R else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="border rounded px-3 py-2 text-sm">
+            <input type="date" name="site_resp_date" value="{{ R.site_resp_date if R and R.site_resp_date else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="border rounded px-3 py-2 text-sm col-span-2">
+          </div>
+
+          {% if not read_only %}
+            <canvas id="siteRespSig" class="sig-canvas w-full h-40"></canvas>
+            <div class="mt-2 flex items-center gap-3">
+              <button type="button" data-target="siteRespSig" class="sig-clear px-3 py-1.5 border rounded">Clear</button>
+              <span class="text-xs text-gray-500">Sign inside the box.</span>
+            </div>
+          {% else %}
+            {% if R and R.site_resp_signature_data %}
+              <img src="{{ R.site_resp_signature_data }}" class="w-full h-40 object-contain border rounded-lg bg-white" />
+            {% else %}
+              <p class="text-xs text-gray-500">Read-only view.</p>
+            {% endif %}
+          {% endif %}
+
+          <input type="hidden" name="site_resp_signature_data" id="siteRespSigData"
+                 value="{{ R.site_resp_signature_data if R and R.site_resp_signature_data else '' }}">
+        </div>
+
+      </div>
+    </section>
+
+    {% if not is_contractor %}
+
+    <!-- Photos (BSC-style) -->
+<section class="bg-white rounded-xl shadow p-6 space-y-4">
+  <h2 class="text-lg font-semibold mb-1">Photos / الصور</h2>
+  <p class="text-xs text-gray-500">Upload before/after photos with optional comments.</p>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- BEFORE -->
+    <div class="space-y-2">
+      <h3 class="font-medium">Before Photo</h3>
+
+      {% set before_src = None %}
+      {% if R and R.before_photo_path %}
+        {% if role == "consultant" %}
+          {% set before_src = url_for('con_vs_photo', rec_id=R.id, which='before') %}
+        {% else %}
+          {% set before_src = url_for('ctr_vs_photo', rec_id=R.id, which='before') %}
+        {% endif %}
+      {% endif %}
+
+      <input type="file" name="before_photo" accept="image/*"
+             {% if read_only %}disabled{% endif %}
+             onchange="previewImage(event, 'beforePreview')"
+             class="w-full text-sm" />
+
+      <div class="border rounded-lg bg-gray-50 overflow-hidden">
+        <img id="beforePreview"
+             src="{{ before_src if before_src else '' }}"
+             class="w-full h-56 object-contain {% if not before_src %}hidden{% endif %}"
+             alt="Before preview"/>
+      </div>
+
+      <label class="block text-sm text-gray-600">Comment</label>
+      <textarea name="before_photo_comment" rows="2"
+                {% if read_only %}disabled{% endif %}
+                class="w-full border rounded-lg px-3 py-2 text-sm">{{ R.before_photo_comment if R and R.before_photo_comment else '' }}</textarea>
+    </div>
+
+    <!-- AFTER -->
+    <div class="space-y-2">
+      <h3 class="font-medium">After Photo</h3>
+
+      {% set after_src = None %}
+      {% if R and R.after_photo_path %}
+        {% if role == "consultant" %}
+          {% set after_src = url_for('con_vs_photo', rec_id=R.id, which='after') %}
+        {% else %}
+          {% set after_src = url_for('ctr_vs_photo', rec_id=R.id, which='after') %}
+        {% endif %}
+      {% endif %}
+
+      <input type="file" name="after_photo" accept="image/*"
+             {% if read_only %}disabled{% endif %}
+             onchange="previewImage(event, 'afterPreview')"
+             class="w-full text-sm" />
+
+      <div class="border rounded-lg bg-gray-50 overflow-hidden">
+        <img id="afterPreview"
+             src="{{ after_src if after_src else '' }}"
+             class="w-full h-56 object-contain {% if not after_src %}hidden{% endif %}"
+             alt="After preview"/>
+      </div>
+
+      <label class="block text-sm text-gray-600">Comment</label>
+      <textarea name="after_photo_comment" rows="2"
+                {% if read_only %}disabled{% endif %}
+                class="w-full border rounded-lg px-3 py-2 text-sm">{{ R.after_photo_comment if R and R.after_photo_comment else '' }}</textarea>
+    </div>
+  </div>
+</section>
+
+<script>
+  function previewImage(event, imgId){
+    const input = event.target;
+    const img = document.getElementById(imgId);
+    if (!img || !input || !input.files || !input.files[0]) return;
+
+    const url = URL.createObjectURL(input.files[0]);
+    img.src = url;
+    img.classList.remove('hidden');
+  }
+</script>
+
+
+      <!-- Consultant / HSSE Approval -->
+      <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-semibold mb-4">
+          Consultant / HSSE Approval <span class="text-gray-500 text-xs">/ اعتماد الاستشاري / السلامة</span>
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm text-gray-600 mb-2">Status / الحالة</label>
+            {% set st = R.approval_status if R and R.approval_status else (R.status if R and R.status else 'UNDER_REVIEW') %}
+            <div class="grid grid-cols-1 gap-2 text-sm">
+              <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="APPROVED" {% if st == 'APPROVED' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Approved</span></label>
+              <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="APPROVED_WITH_COMMENTS" {% if st == 'APPROVED_WITH_COMMENTS' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Approved with comments</span></label>
+              <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="RESUBMIT_WITH_COMMENTS" {% if st == 'RESUBMIT_WITH_COMMENTS' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Resubmit with comments</span></label>
+              <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="REJECTED" {% if st == 'REJECTED' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Rejected</span></label>
+              <label class="inline-flex items-center gap-2"><input type="radio" name="approval_status" value="UNDER_REVIEW" {% if st == 'UNDER_REVIEW' %}checked{% endif %} {% if read_only %}disabled{% endif %}> <span>Under review</span></label>
+            </div>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-sm text-gray-600 mb-1">Comments / الملاحظات</label>
+            <textarea name="approval_comments" rows="3" {% if read_only %}disabled{% endif %}
+                      class="w-full border rounded-lg px-3 py-2 text-sm">{{ R.approval_comments if R and R.approval_comments else '' }}</textarea>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Name / الاسم</label>
+            <input name="approval_name"
+                   value="{% if R and R.approval_name %}{{ R.approval_name }}{% elif user and user.name %}{{ user.name }}{% else %}{% endif %}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">Date / التاريخ</label>
+            <input type="date" name="approval_date" value="{{ R.approval_date if R and R.approval_date else '' }}"
+                   {% if read_only %}disabled{% endif %}
+                   class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-2">Signature / التوقيع</label>
+
+            {% if not read_only %}
+              <canvas id="approvalSig" class="sig-canvas w-full h-28"></canvas>
+              <div class="mt-2 flex items-center gap-3">
+                <button type="button" data-target="approvalSig" class="sig-clear px-3 py-1.5 border rounded">Clear</button>
+                <span class="text-xs text-gray-500">Sign inside the box.</span>
+              </div>
+            {% else %}
+              {% if R and R.approval_signature_data %}
+                <img src="{{ R.approval_signature_data }}" class="w-full h-28 object-contain border rounded-lg bg-white" />
+              {% else %}
+                <p class="text-xs text-gray-500">Read-only view.</p>
+              {% endif %}
+            {% endif %}
+
+            <input type="hidden" name="approval_signature_data" id="approvalSigData"
+                   value="{{ R.approval_signature_data if R and R.approval_signature_data else '' }}">
+          </div>
+        </div>
+      </section>
+    {% endif %}
+
+  </main>
+
+  <div class="flex justify-end gap-3 container mx-auto px-4 pb-10">
+    <a href="{% if is_contractor %}{{ url_for('ctr_vs_index') }}{% else %}{{ url_for('con_vs_index') }}{% endif %}"
+       class="px-4 py-2 rounded-lg border bg-white text-sm">Back</a>
+
+    {% if not read_only %}
+      <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm">Save</button>
+    {% endif %}
+  </div>
+</form>
+
+<footer class="bg-gray-800 text-white py-8 text-center mt-auto">
+  <p class="text-gray-400 text-sm">&copy; 2025 HSE &amp; Quality Management System. All rights reserved.</p>
+</footer>
+
+<script>
+  feather.replace();
+
+  function makePad(canvasId, hiddenId){
+    const canvas = document.getElementById(canvasId);
+    const hidden = document.getElementById(hiddenId);
+    if(!canvas || !hidden) return;
+
+    const ctx = canvas.getContext('2d');
+    if(!ctx) return;
+
+    let drawing = false, last = null;
+
+    function setPen(){
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#111827';
+    }
+
+    function resize(){
+      const rect = canvas.getBoundingClientRect();
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+
+      const existing = hidden.value;
+
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      setPen();
+
+      if (existing){
+        const img = new Image();
+        img.onload = () => {
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        };
+        img.src = existing;
+      }
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    function pos(e){
+      const r = canvas.getBoundingClientRect();
+      if (e.touches && e.touches[0]) {
+        return { x: e.touches[0].clientX - r.left, y: e.touches[0].clientY - r.top };
+      }
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function start(e){ drawing = true; last = pos(e); e.preventDefault(); }
+    function move(e){
+      if (!drawing) return;
+      const p = pos(e);
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      last = p;
+      hidden.value = canvas.toDataURL('image/png');
+      e.preventDefault();
+    }
+    function end(e){ drawing = false; e.preventDefault(); }
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    canvas.addEventListener('mouseup', end);
+    canvas.addEventListener('mouseleave', end);
+
+    canvas.addEventListener('touchstart', start, {passive:false});
+    canvas.addEventListener('touchmove', move, {passive:false});
+    canvas.addEventListener('touchend', end, {passive:false});
+  }
+
+  {% if not read_only %}
+    makePad('inspectorSig','inspectorSigData');
+    makePad('siteRespSig','siteRespSigData');
+    makePad('approvalSig','approvalSigData');
+
+    document.querySelectorAll('.sig-clear').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const id = btn.getAttribute('data-target');
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+
+        let hidId = null;
+        if (id === 'inspectorSig') hidId = 'inspectorSigData';
+        else if (id === 'siteRespSig') hidId = 'siteRespSigData';
+        else if (id === 'approvalSig') hidId = 'approvalSigData';
+
+        const hidden = hidId ? document.getElementById(hidId) : null;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        if (hidden) hidden.value='';
+      });
+    });
+  {% endif %}
+</script>
+
+</body>
+</html>
